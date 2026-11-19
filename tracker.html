@@ -330,10 +330,15 @@
     </div>
     <div class="card">
       <h2>Your data</h2>
-      <p class="small muted">Everything lives in this browser (localStorage). Export a backup, or import one to move devices.</p>
+      <p class="small muted">Your sets live in this browser (localStorage). With sync on, they also copy to your private sync store, so the Muse tracker shows the same numbers. Export a backup, or import one to move devices.</p>
       <div class="btnrow">
         <button class="btn" id="exportBtn">Export JSON</button>
         <button class="btn" id="importBtn">Import JSON</button>
+      </div>
+      <p class="small muted" id="syncStatus">Sync off</p>
+      <div class="btnrow">
+        <button class="btn" id="syncTokenBtn">Set sync token</button>
+        <button class="btn" id="syncNowBtn">Sync now</button>
       </div>
       <input type="file" id="importFile" accept="application/json,.json" style="display:none">
     </div>
@@ -756,9 +761,10 @@ function logSet(slug, reps, opts) {
   const doneBefore = slug === 'pushups' ? todayDone('pushups') : 0;
   const totalBefore = slug === 'pushups' ? totalDone('pushups') : 0;
   const entry = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-                  exercise: slug, reps: reps, date: todayStr(), ts: Date.now() };
+                  exercise: slug, reps: reps, date: todayStr(), ts: Date.now(),
+                  uid: mintUid(), synced: false };
   data.logs.push(entry);
-  saveData(); render();
+  saveData(); render(); syncFlush();
   if (slug === 'pushups' && !opts.silent) {
     const doneAfter = todayDone('pushups'), totalAfter = totalDone('pushups');
     if (totalAfter >= CONFIG.goal && totalBefore < CONFIG.goal) {
@@ -947,9 +953,11 @@ function splitEntry(id) {
   if (entry.reps < 2) return;
   const a = Math.floor(entry.reps / 2), b = entry.reps - a;
   const mk = reps => ({ id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
-                        exercise: entry.exercise, reps: reps, date: entry.date, ts: entry.ts });
+                        exercise: entry.exercise, reps: reps, date: entry.date, ts: entry.ts,
+                        uid: mintUid(), synced: false });
+  queueSyncDelete(entry);
   data.logs.splice(idx, 1, mk(a), mk(b));
-  saveData(); render();
+  saveData(); render(); syncFlush();
   toast('Split into ' + a + ' + ' + b);
 }
 $('recentHead').addEventListener('click', () => {
@@ -1225,8 +1233,10 @@ function renderLog() {
   }).join('') : '<li class="muted">No sets yet: log your first one above.</li>';
   $('recentSets').querySelectorAll('button[data-del]').forEach(b =>
     b.addEventListener('click', () => {
+      const victim = data.logs.find(l => l.id === b.dataset.del);
+      queueSyncDelete(victim);
       data.logs = data.logs.filter(l => l.id !== b.dataset.del);
-      saveData(); render();
+      saveData(); render(); syncFlush();
     }));
   $('recentSets').querySelectorAll('button[data-split]').forEach(b =>
     b.addEventListener('click', () => splitEntry(b.dataset.split)));
@@ -1341,9 +1351,10 @@ function renderExercises() {
     b.addEventListener('click', () => {
       const slug = b.dataset.remove;
       data.exercises = data.exercises.filter(e => e.slug !== slug);
+      data.logs.filter(l => l.exercise === slug).forEach(l => queueSyncDelete(l));
       data.logs = data.logs.filter(l => l.exercise !== slug);
       if (selectedExercise === slug) selectedExercise = 'pushups';
-      saveData(); render(); toast('Exercise removed');
+      saveData(); render(); toast('Exercise removed'); syncFlush();
     }));
 }
 $('addExerciseBtn').addEventListener('click', () => {
@@ -1476,15 +1487,143 @@ $('importFile').addEventListener('change', e => {
       if (!d.exercises || !d.logs) throw new Error('bad file');
       localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
       data = loadData();                       // re-run migration on the imported copy
+      // Imported entries push to sync as new entries: fresh uids, unsynced.
+      data.logs.forEach(l => { l.uid = mintUid(); l.synced = false; delete l.attempted; });
       if (!data.exercises.find(e => e.slug === selectedExercise)) selectedExercise = 'pushups';
-      saveData(); render(); toast('Import complete ✓');
+      saveData(); render(); toast('Import complete ✓'); syncFlush();
     } catch (err) { toast('That file could not be imported'); }
   };
   r.readAsText(f);
 });
 
+/* ---------------- Sync (shared log store) ----------------
+   Local-first: logging never waits on the network. Entries carry a uid and a
+   synced flag; deletes of already-pushed entries queue as tombstones. The
+   token lives only in this browser under SYNC_KEY, never in the data blob,
+   the export file, or this page's source. */
+const SYNC_URL = 'https://ttt-sync.howardmd1.workers.dev';
+const SYNC_KEY = 'ttt.sync.v1';
+let syncState = loadSyncState();
+function loadSyncState() {
+  const base = { token: '', cursor: '', pendingDeletes: [], lastSyncAt: 0, lastError: '' };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(SYNC_KEY) || '{}')); }
+  catch (e) { return base; }
+}
+function saveSyncState() { localStorage.setItem(SYNC_KEY, JSON.stringify(syncState)); }
+function mintUid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  return 'u-' + Date.now() + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+}
+function queueSyncDelete(entry) {
+  // Only entries the backend may already hold need a tombstone.
+  if (entry && entry.uid && (entry.synced || entry.attempted) &&
+      !syncState.pendingDeletes.includes(entry.uid)) {
+    syncState.pendingDeletes.push(entry.uid);
+    saveSyncState();
+  }
+}
+function syncWaitingCount() {
+  return data.logs.filter(l => !l.synced).length + syncState.pendingDeletes.length;
+}
+function renderSyncStatus() {
+  const el = $('syncStatus');
+  if (!el) return;
+  if (!syncState.token) { el.textContent = 'Sync off: tap "Set sync token" once to connect this browser.'; return; }
+  const waiting = syncWaitingCount();
+  if (waiting > 0) {
+    el.textContent = waiting + ' waiting to sync' + (syncState.lastError ? ' (last try failed: ' + syncState.lastError + ')' : '');
+  } else if (syncState.lastSyncAt) {
+    el.textContent = 'Synced ' + new Date(syncState.lastSyncAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  } else {
+    el.textContent = 'Sync on, nothing synced yet.';
+  }
+}
+async function syncFetch(path, opts) {
+  const r = await fetch(SYNC_URL + path, Object.assign({}, opts || {}, {
+    headers: { 'Authorization': 'Bearer ' + syncState.token, 'Content-Type': 'application/json' }
+  }));
+  if (!r.ok) throw new Error('sync HTTP ' + r.status);
+  return r.json();
+}
+let syncInFlight = false;
+async function syncFlush() {
+  renderSyncStatus();
+  if (!syncState.token || syncInFlight) return;
+  syncInFlight = true;
+  try {
+    // Entries logged before sync existed get uids on first flush.
+    let minted = false;
+    data.logs.forEach(l => { if (!l.uid) { l.uid = mintUid(); l.synced = false; minted = true; } });
+    if (minted) saveData();
+    // 1. Push unsynced entries. Mark attempted BEFORE the call so a lost
+    //    response can never make a retry look like a brand-new entry;
+    //    the backend upserts by uid, so a resend is a no-op.
+    const pending = data.logs.filter(l => !l.synced);
+    if (pending.length) {
+      pending.forEach(l => { l.attempted = true; });
+      saveData();
+      const entries = pending.map(l => ({ uid: l.uid, exercise: l.exercise, reps: l.reps,
+        log_date: l.date, ts: l.ts, added_weight_lb: null, source: 'web' }));
+      const res = await syncFetch('/sets', { method: 'POST', body: JSON.stringify({ entries }) });
+      const accepted = new Set(res.accepted || []);
+      let changed = false;
+      data.logs.forEach(l => { if (accepted.has(l.uid)) { l.synced = true; delete l.attempted; changed = true; } });
+      if (changed) saveData();
+    }
+    // 2. Push queued deletes (tombstones win on the backend).
+    if (syncState.pendingDeletes.length) {
+      const uids = syncState.pendingDeletes.slice();
+      const res = await syncFetch('/deletes', { method: 'POST', body: JSON.stringify({ uids }) });
+      const accepted = new Set(res.accepted || []);
+      syncState.pendingDeletes = syncState.pendingDeletes.filter(u => !accepted.has(u));
+      saveSyncState();
+    }
+    // 3. Pull everything since the cursor and reconcile. The backend is the
+    //    source of truth for what exists; local unsynced entries survive.
+    const res = await syncFetch('/sets?since=' + encodeURIComponent(syncState.cursor || ''));
+    if (res && Array.isArray(res.entries)) {
+      let changed = false;
+      for (const row of res.entries) {
+        const local = data.logs.find(l => l.uid === row.uid);
+        if (row.deleted) {
+          if (local && local.synced) { data.logs = data.logs.filter(l => l.uid !== row.uid); changed = true; }
+        } else if (!local) {
+          if (row.reps > 0 && row.exercise) {   // skip bare tombstone placeholders
+            data.logs.push({ id: 'srv-' + row.uid, uid: row.uid, exercise: row.exercise,
+              reps: row.reps, date: row.log_date, ts: row.ts, synced: true });
+            changed = true;
+          }
+        } else if (!local.synced) {
+          local.synced = true; delete local.attempted; changed = true;
+        }
+      }
+      if (changed) { data.logs.sort((x, y) => x.ts - y.ts); saveData(); }
+      syncState.cursor = res.cursor || syncState.cursor;
+      syncState.lastSyncAt = Date.now();
+      syncState.lastError = '';
+      saveSyncState();
+      if (changed) render();
+    }
+  } catch (e) {
+    syncState.lastError = String((e && e.message) || e);
+    saveSyncState();
+  } finally {
+    syncInFlight = false;
+    renderSyncStatus();
+  }
+}
+$('syncTokenBtn').addEventListener('click', () => {
+  const t = prompt('Paste your sync token (stored only in this browser):', '');
+  if (t && t.trim()) { syncState.token = t.trim(); saveSyncState(); toast('Sync token saved'); syncFlush(); }
+});
+$('syncNowBtn').addEventListener('click', () => { syncFlush(); toast('Syncing…'); });
+window.addEventListener('online', () => syncFlush());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFlush(); });
+
 /* ---------------- Go ---------------- */
 render();
+renderSyncStatus();
+syncFlush();
 showTab('log'); // open on Log: logging first, always
 </script>
 </body>
