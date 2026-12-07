@@ -1,8 +1,16 @@
-# Ten Thousand Things — Push-Up Tracker: One-Prompt Build (v3)
+# Ten Thousand Things — Push-Up Tracker: One-Prompt Build (v4)
 
 Build the complete push-up challenge tracker in any capable AI — Muse, ChatGPT, Gemini, Grok, Copilot, or another assistant that can create an interactive app or web page — with a single paste.
 
-**Version 3 — updated November 13, 2026.** What changed since v2:
+**Version 4 — updated December 6, 2026.** What changed since v3:
+- **Rotary thumb dial logging**: the Log tab's primary input is now a rotary thumb dial that starts at your last set's amount, moves ±1 per click, clamps between 1 and 100, and logs when you tap its center hub. The suggested set size shows as a star chip; quick chips and typing stay as secondary inputs. A huge full-height LOG button runs down the side of the logger.
+- **Exercises in a right rail**: the exercise switcher is now a plain tappable list in a right rail with steppers, replacing the horizontal swipe row.
+- **Undo bar**: after every log, an undo bar shows for about 6 seconds so a mis-logged set can be removed in one tap.
+- **"Crushed it" pace state**: reaching the day's dynamic pace target (remaining ÷ days left — never a fixed 200, and never on a rest day) shows a "Crushed it" state on the Today tab, alongside the confetti-and-smoothie celebration for hitting the day's target.
+- **Per-exercise colors and icons**: every exercise has its own color and icon from a 6-color palette (push-ups lime, squats orange, sit-ups cyan); the active exercise tints the dial, the LOG button, and the rail under a colored "Now logging" banner, and each exercise's color can be changed from a picker with 6 swatches plus a custom color.
+- **Hands-free counting panels**: Nose Mode (a big tap pad), Voice Mode (speech-recognition counting), and Camera Coach (camera motion-detection counting) — three more ways to log a set without typing, all feeding the same set log.
+
+What changed in v3:
 - **Check-in rhythm is now adjustable in the app** (every 5 to 120 minutes) with one-tap modes, a live preview, and patterns the tracker learns from what you usually pick. Suggested sets and scheduled reminders both follow the rhythm.
 - **Rest days**: a Today toggle plus a weekly rest-day picker, with pace math that spreads the goal over work days only, so a planned day off never puts you behind or breaks your streak.
 - **Goal celebration**: confetti and a flexing smoothie cup the moment you hit the day's target, with a Replay button afterwards.
@@ -49,7 +57,7 @@ NAVIGATION — FIVE TABS, OPENS ON LOG
 - A fixed bottom navigation bar with exactly five tabs, each an icon plus a one-word label: Today, Log, Progress, Exercises, Reminders. Keep the active tab highlighted, keep each tab's state when switching, and never cover page content with the bar.
 - The app OPENS on the Log tab — logging a set is the first thing I see and do, with zero navigation first.
 - A big floating Home button — a house icon plus the word "Home" — fixed at the bottom right, floating ABOVE everything including the bottom tab bar, visible on every tab. Tapping it always takes me to the Today tab. It is separate from the bottom navigation, not one of the tabs.
-- Spacing rule: the floating Home button must never cover a control. Give every page enough bottom padding that the Log card's quick-rep chips and the slider's end labels can always scroll clear of it.
+- Spacing rule: the floating Home button must never cover a control. Give every page enough bottom padding that the Log card's quick-rep chips and the dial can always scroll clear of it.
 
 CHECK-IN RHYTHM — MY CADENCE, ADJUSTABLE ANY TIME
 - A "Check-in rhythm" card that is ALWAYS visible on the Today tab and at the TOP of the Reminders tab. Never bury it in settings.
@@ -68,22 +76,24 @@ THE TODAY TAB — THREE BIG NUMBERS
 1. Left today: today's target minus what I have logged today (headline number, big and visual, e.g. a ring or large type). On a rest day this reads as a rest day with target 0.
 2. Left in the challenge: 10,000 minus my all-time push-up total, with a progress bar and percentage.
 3. Ahead or behind: compare my actual total with where pace says I should be by end of today, using the rest-aware math above. Show "+X ahead" or "X behind" in plain language, and if behind, the extra per work day that closes the gap.
-Also show: today's total per exercise, all-time total, current streak (consecutive days I logged anything, planned rest days skipped), max set, the suggested next set with check-ins remaining, the Check-in rhythm card, the Rest day card, and — once today's target is hit — a Replay celebration button (see CELEBRATION).
+Also show: today's total per exercise, all-time total, current streak (consecutive days I logged anything, planned rest days skipped), max set, the suggested next set with check-ins remaining, the Check-in rhythm card, the Rest day card, and — once today's target is hit — a Replay celebration button and the "Crushed it" pace state (see CELEBRATION).
 
 THE LOG TAB — ABSOLUTE EASIEST LOGGING, NO TYPING REQUIRED
 This is the most-used screen: make logging a set as close to zero-effort as possible.
-- An exercise switcher at the top as a HORIZONTAL SWIPE ROW: one pill per exercise, each with a star I can tap to favorite it. Favorites sort to the front of the row. A "+ New" pill at the end jumps to the new-exercise form.
-- A GIANT rep number (roughly 100px tall) showing the current slider value.
-- An oversized, easy-to-grab slider: fat track and a thumb at least 44px, range 0 to at least 60, with its 0 and top-end labels visible.
-- Quick-amount chips: 5, 10, 15, 20, 25 — plus one star chip set to the current smart suggested set size.
-- A huge full-width LOG button that reads "LOG {n} {exercise}" with the current value in it.
+- An exercise switcher as a plain tappable list in a RIGHT RAIL beside the logger: one row per exercise with its name and a stepper (− / +) for nudging the count, plus a star I can tap to favorite it. Favorites sort to the front of the list. A "+ New" entry at the end jumps to the new-exercise form.
+- A GIANT rep number (roughly 100px tall) showing the current dial value.
+- A ROTARY THUMB DIAL as the primary way to set the count: the dial starts at the amount of my last logged set for the selected exercise; each click or detent of the dial changes the count by ±1; the value is clamped between 1 and 100. The CENTER HUB of the dial is itself a log button — tapping it logs the current value. Show the current smart suggested set size as a star chip beside the dial.
+- Quick-amount chips: 5, 10, 15, 20, 25 — plus one star chip set to the current smart suggested set size. Chips and typing are secondary inputs; the dial is primary.
+- A huge full-height LOG button running down the side of the log card that reads "LOG {n} {exercise}" with the current value in it.
 - A "Copy last set" button that logs my previous set for the selected exercise again in ONE tap; its label shows the value, e.g. "Copy last set: log 15 again". If there is no previous set for that exercise yet, disable it or hide it.
 - Typing a count is never required, though let me type an exact number if I want to.
 - Every log entry is one set: exercise, reps, date, and time. Never double-count the same set.
+- An UNDO BAR: right after a set is logged, show an undo bar for about 6 seconds with an Undo button that removes exactly that set again. Once the bar disappears, the set is final.
+- The logger wears the active exercise's color (see PER-EXERCISE COLORS AND ICONS): a colored "Now logging" banner names the exercise, and the dial, the LOG button, and the exercise rail all take its color.
 
 QUICK-LOG GESTURES: SETTINGS BEHIND A COG
 - The Log card header has ONE icon-only settings cog (a gear, no text label). The quick-log options live behind it, closed by default, so the card stays clean. Inside: a gesture choice with plain-language hints: "Double-tap or hold", "Double tap to log", "Hold to log", "Buttons only". My choice persists.
-- Double-tap to log: double-tapping the giant number logs the current slider amount. The window is a relaxed 0.7 seconds between taps. Double-tapping anywhere else on the log card (but not on a control like the slider, chips, or buttons) also logs it. One double-tap logs exactly one set.
+- Double-tap to log: double-tapping the giant number logs the current dial amount. The window is a relaxed 0.7 seconds between taps. Double-tapping anywhere else on the log card (but not on a control like the dial, chips, or buttons) also logs it. One double-tap logs exactly one set.
 - Hold to log: pressing and holding the giant number for about 650ms logs it. Show a ring around the number that fills as I hold, so I can see it working.
 - Scroll arbitration: if my finger moves more than about 10px during a press, treat it as a scroll or drag and cancel the gesture. Only a stationary double-tap or hold logs.
 - Suppress the iOS text-selection and callout popup on the big number (no copy menu when I double-tap it).
@@ -92,7 +102,7 @@ QUICK-LOG GESTURES: SETTINGS BEHIND A COG
 
 FORGOT TO LOG SOME SETS? BACKFILL WITHOUT INFLATING MAX SET
 - A card titled "Forgot to log some sets?" on the Log tab, COLLAPSED by default, under the main logger.
-- Inside: log missed sets as SEPARATE entries dated today. Two ways: (1) pick how many identical sets (1 to 5) of the current slider value; (2) type a comma-separated list like "12, 10, 8". Either way each set becomes its own entry, so my totals rise while my max set stays honest. Show a confirmation listing what was logged, e.g. "Logged 3 separate sets: 12 + 10 + 8 ✓".
+- Inside: log missed sets as SEPARATE entries dated today. Two ways: (1) pick how many identical sets (1 to 5) of the current dial value; (2) type a comma-separated list like "12, 10, 8". Either way each set becomes its own entry, so my totals rise while my max set stays honest. Show a confirmation listing what was logged, e.g. "Logged 3 separate sets: 12 + 10 + 8 ✓".
 - Recent sets: the list of my sets (with delete) lives behind a collapsed summary header that reads like "Recent sets · 4 today · 31 total". Collapsed by default.
 - Split: every recent set of 2 or more reps has a Split action that replaces it with two entries of near-halves (15 becomes 8 + 7) on the SAME date, so a set I logged combined stops counting as my max.
 
@@ -101,6 +111,17 @@ CELEBRATION: WHEN THE DAY'S TARGET LANDS
 - It fires only on the set that crosses the target, at most once per day, and never during rest days (target 0) or from backfill that does not cross the target.
 - After today's target is complete, show a "Replay celebration" button on the Today tab so I can fire it again on demand.
 - Reaching the full 10,000 fires the celebration too, with a completion message.
+
+CRUSHED IT — THE PACE-TARGET STATE
+- Separate from the celebration above: the target here is the dynamic daily pace target (total remaining ÷ days remaining, or ÷ remaining work days when a rest plan exists) — never a fixed 200.
+- When my logged total for today reaches that pace target, the Today tab shows a "Crushed it" state for the rest of the day.
+- "Crushed it" never shows on a rest day. The confetti-and-smoothie celebration stays tied to the set that crosses today's target; if the same set also reaches the pace target, fire the celebration once and keep "Crushed it" showing on Today afterwards.
+
+HANDS-FREE COUNTING — NOSE MODE, VOICE MODE, CAMERA COACH
+Three extra ways to count and log a set when my hands are busy. Each one logs through the same set-logging path as the dial and the LOG button, so totals, max set, pace, and celebrations all treat them identically.
+- Nose Mode: a big tap pad on the Log card. The count starts at 0 and each tap adds one rep — big enough to tap with my nose between reps. A Log button on the panel logs the counted reps as one set.
+- Voice Mode: a counting panel that uses speech recognition (the Web Speech API) to count reps I say out loud. It counts only while the panel is open and stops listening when I close it.
+- Camera Coach: counts reps from the camera by motion detection — it smooths the vertical centroid of changed pixels between frames and counts a rep on a two-threshold hysteresis cycle (down past one threshold, back up past the other), so one rep counts exactly once. No external pose-estimation runtime or model download.
 
 THE PROGRESS TAB
 - Track my max set (most reps in one go) for every exercise, all-time and over time.
@@ -112,9 +133,14 @@ THE PROGRESS TAB
 THE EXERCISES TAB
 - A card for every exercise — built-in and custom. The card always shows its name, today total, all-time total, max set, and a Log button; its recent sets and daily-target editor start COLLAPSED behind a Details toggle.
 - Each card's Log button jumps straight to the Log tab with that exercise selected and ready.
-- A "+ New exercise" form (also fine on the Log tab): I type a name (for example burpees, planks in seconds, or lunges) and optionally a daily target, and it starts tracking immediately — its own slider logging, today total, all-time total, max set, recent sets, and a place in the smart set suggestions if it has a daily target.
+- A "+ New exercise" form (also fine on the Log tab): I type a name (for example burpees, planks in seconds, or lunges) and optionally a daily target, and it starts tracking immediately — its own dial logging, today total, all-time total, max set, recent sets, and a place in the smart set suggestions if it has a daily target.
 - Let me remove a custom exercise (with its sets) without losing the built-in ones.
 - Pre-built exercises: push-ups (with the 10,000 challenge target), squats, and sit-ups. Squats and sit-ups track today, all-time, max set, and recent sets, with no fixed daily target unless I set one.
+
+PER-EXERCISE COLORS AND ICONS
+- Every exercise has its own color and icon, assigned from a fixed 6-color palette: push-ups are lime, squats are orange, sit-ups are cyan. A newly added exercise takes the next palette color in order, and after the sixth the palette recycles from the start.
+- The active exercise's color drives the logger: the "Now logging" banner, the dial, the LOG button, and the exercise rail all take its color, so I can tell at a glance which exercise I am about to log.
+- Each exercise has a color picker (on its Exercises-tab card or its rail row) with the 6 palette swatches plus a custom color option; picking one recolors that exercise everywhere immediately and persists.
 
 THE REMINDERS TAB — RHYTHM, SMART SUGGESTED SETS, REST, SNOOZE, MUTE, DAY-END
 - The Check-in rhythm card sits at the TOP of this tab (see CHECK-IN RHYTHM).
@@ -127,7 +153,7 @@ THE REMINDERS TAB — RHYTHM, SMART SUGGESTED SETS, REST, SNOOZE, MUTE, DAY-END
 
 REMINDERS
 - If your platform supports scheduled or recurring tasks, set up a recurring reminder at my current Check-in rhythm (every 20 minutes to start) between 11:00 AM and the day-end time that: tells me how many I have left today and my running total toward 10,000, suggests the current smart set size, and asks how many I did. When I change the rhythm in the app, reschedule future reminders to the new cadence. On rest days, send nothing.
-- Each reminder accepts: a tap on "Done — log 10" (logs 10 push-ups), a tap on "Skip this one" (logs nothing), a spoken or typed number (logs that many), or "yes" (logs the suggested set). Log each answer exactly once, and check the tracker first so a set I already logged with the slider is never logged twice.
+- Each reminder accepts: a tap on "Done — log 10" (logs 10 push-ups), a tap on "Skip this one" (logs nothing), a spoken or typed number (logs that many), or "yes" (logs the suggested set). Log each answer exactly once, and check the tracker first so a set I already logged with the dial is never logged twice.
 - If your platform cannot schedule reminders, say so plainly, skip nothing else, and instead put a visible next-check-in countdown in the app based on the current rhythm, shown on the Reminders tab.
 - Stop reminders after December 31, 2026, and end with one final message showing my total.
 
@@ -146,18 +172,24 @@ SETUP QUESTIONS — ASK ME ONLY THESE, THEN FINISH THE BUILD
 4. Do I want the recurring reminders set up, if your platform supports them?
 
 ACCEPTANCE CHECKLIST — VERIFY BEFORE YOU PRESENT IT TO ME
-- [ ] The app opens on the Log tab, and the bottom bar has exactly five tabs (Today, Log, Progress, Exercises, Reminders) with icons and labels; the floating Home button is visible above everything on every tab, jumps to Today, and never covers the quick-rep chips or the slider's end labels.
-- [ ] Logging is zero-typing: giant number, oversized slider, quick chips (5/10/15/20/25 plus the suggestion chip), and a huge LOG button — and both "Copy last set" and the gestures work, logging exactly one set per gesture.
+- [ ] The app opens on the Log tab, and the bottom bar has exactly five tabs (Today, Log, Progress, Exercises, Reminders) with icons and labels; the floating Home button is visible above everything on every tab, jumps to Today, and never covers the quick-rep chips or the dial.
+- [ ] Logging is zero-typing: giant number, rotary thumb dial (starts at my last set's amount, ±1 per click, clamped 1–100, center hub logs), quick chips (5/10/15/20/25 plus the suggestion star chip), and a huge full-height LOG button — and both "Copy last set" and the gestures work, logging exactly one set per gesture.
 - [ ] The Log card's quick-log options hide behind the icon-only cog, closed by default; the gesture choice (double-tap or hold / double tap / hold / buttons only) persists.
 - [ ] Gestures: double-tap within 0.7s logs; a 650ms hold logs with the ring filling; a drag of more than about 10px scrolls instead of logging; the iOS selection/callout popup never appears on the big number; a "+N logged" burst shows at the tap point; after a quick-log the number counts down a 10-second lockout while the LOG button still works.
-- [ ] Exercises sit in a horizontal swipe row; starring one moves it to the front and it stays there.
+- [ ] Exercises sit in a plain tappable right-rail list with steppers; starring one moves it to the front and it stays there.
 - [ ] "Forgot to log some sets?" starts collapsed; logging missed sets adds them as separate entries (totals rise, max set unchanged); Split turns one entry into two near-halves on the same date; Recent Sets starts collapsed behind its summary header.
 - [ ] Today tab shows left today, left in the challenge, and ahead/behind pace, updating instantly when I log.
 - [ ] The Check-in rhythm card is on Today and at the top of Reminders: the slider runs 5 to 120, the four mode chips set it in one tap, dragging previews check-ins left and per-set size, and saving instantly re-spreads today's suggested sets.
 - [ ] After I save the same rhythm at least 3 times in the same weekday/time-of-day bucket, the card suggests it back with a one-tap Use button, and my learned patterns appear in the card.
 - [ ] Rest days: the Today toggle sets target 0 and quiets reminders while logging still works as bonus; the weekly picker sets one weekday; with a rest plan the pace target is per work day, and a planned rest day shows neither as behind nor as a broken streak.
 - [ ] Hitting the daily target fires the confetti and smoothie-cup celebration exactly once that day, and a Replay button appears on Today afterwards.
-- [ ] Slider logging works for push-ups, squats, and sit-ups, with recent sets shown, deletable, and no double-counting.
+- [ ] Reaching the dynamic daily pace target (remaining ÷ days left, never a fixed 200) shows the "Crushed it" state on Today, and it never appears on a rest day.
+- [ ] After logging, an undo bar shows for about 6 seconds and Undo removes exactly that set.
+- [ ] Per-exercise colors: push-ups lime, squats orange, sit-ups cyan; a new exercise takes the next palette color (recycling after six); the active exercise's color tints the "Now logging" banner, dial, LOG button, and rail; the color picker offers 6 swatches plus a custom color.
+- [ ] Nose Mode: the tap pad counts up from 0 and logs the counted reps as one set through the normal log path.
+- [ ] Voice Mode: the counting panel counts spoken reps via speech recognition only while the panel is open, and logs through the normal log path.
+- [ ] Camera Coach: the camera counts reps by motion (two-threshold hysteresis over the smoothed vertical centroid of changed pixels, no external pose runtime) and logs through the normal log path.
+- [ ] Dial logging works for push-ups, squats, and sit-ups, with recent sets shown, deletable, and no double-counting.
 - [ ] "+ New exercise" adds a new tracked exercise; exercise cards start with details collapsed, and each card's Log button lands on the Log tab with it selected.
 - [ ] Max set is tracked with a progress graph; analytics and weekly summary exist on Progress.
 - [ ] Smart suggested set size is displayed and recalculates after logging, snoozing, changing the rhythm, and changing the day-end.
@@ -202,4 +234,4 @@ Three things depend on the platform, and the prompt already handles all of them:
 - **Reminders.** Scheduled check-ins need a platform that supports recurring tasks. If yours does not, the AI should say so and give you the in-app countdown on your current rhythm instead — the tracker, pace math, and logging still work in full.
 - **Saving your data.** A data-storing tracker cannot be one shared public link that everyone logs into together — each person needs their own copy, in their own account, which is exactly what this prompt creates. That also keeps everyone's numbers private.
 
-Everything else — the five tabs, the floating Home button, the giant logging screen with Copy last set and gesture logging, the rhythm card with learned patterns, rest days, the celebration, missed-set backfill, custom exercises, max-set graphs, smart set suggestions, snooze, badges, and the challenge spinner — should build on any current AI that can make an interactive page or app. If something is missing, point the AI back at its acceptance checklist.
+Everything else — the five tabs, the floating Home button, the giant logging screen with the rotary thumb dial, per-exercise colors, the undo bar, Copy last set and gesture logging, the hands-free counting panels (Nose Mode, Voice Mode, Camera Coach), the rhythm card with learned patterns, rest days, the celebration and the "Crushed it" pace state, missed-set backfill, custom exercises, max-set graphs, smart set suggestions, snooze, badges, and the challenge spinner — should build on any current AI that can make an interactive page or app. If something is missing, point the AI back at its acceptance checklist.

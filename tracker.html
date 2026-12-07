@@ -124,6 +124,59 @@
   @keyframes burstfloat{0%{opacity:0; margin-top:6px;} 12%{opacity:1;} 70%{opacity:1;}
     100%{opacity:0; margin-top:-26px;}}
 
+
+  /* ---------- Nose Mode ---------- */
+  #noseModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
+  #nosePanel{display:none; margin-top:12px;}
+  #nosePanel.open{display:block;}
+  #nosePad{position:relative; width:100%; min-height:320px; border-radius:20px;
+    background:var(--accent); color:#06280f; border:3px solid #0a2c14;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    touch-action:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
+    cursor:pointer; text-align:center; padding:20px;}
+  #nosePad:active{filter:brightness(1.07);}
+  #nosePad:focus-visible{outline:3px solid var(--accent2); outline-offset:3px;}
+  #noseCount{font-size:120px; line-height:1; font-weight:800;}
+  #nosePadLabel{font-size:20px; font-weight:700;}
+  #nosePadHint{font-size:14px; font-weight:600; opacity:.75;}
+  /* ---------- Voice Mode ---------- */
+  #voiceModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
+  #voicePanel{display:none; margin-top:12px;}
+  #voicePanel.open{display:block;}
+  #voiceDisplay{position:relative; width:100%; min-height:320px; border-radius:20px;
+    background:var(--card2); color:var(--ink); border:3px solid var(--accent);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    user-select:none; -webkit-user-select:none; text-align:center; padding:20px;}
+  #voiceCount{font-size:120px; line-height:1; font-weight:800; color:var(--accent);}
+  #voicePadLabel{font-size:20px; font-weight:700;}
+  #voiceStatus{font-size:16px; font-weight:700; color:var(--accent2);}
+  #voicePadHint{font-size:14px; font-weight:600; color:var(--muted);}
+  #voiceHeard{font-size:14px; color:var(--muted); min-height:18px;}
+  #voiceUnsupported{display:none; background:#3a2f14; color:#ffd97a; border:1px solid #6b5518;
+    border-radius:12px; padding:12px; margin-top:10px; font-size:15px; text-align:center;}
+  #voiceUnsupported.show{display:block;}
+  /* ---------- Camera Coach Mode ---------- */
+  #cameraModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
+  #cameraPanel{display:none; margin-top:12px;}
+  #cameraPanel.open{display:block;}
+  #cameraDisplay{position:relative; width:100%; min-height:320px; border-radius:20px;
+    background:var(--card2); color:var(--ink); border:3px solid var(--accent);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    user-select:none; -webkit-user-select:none; text-align:center; padding:20px;}
+  #cameraVideo{width:100%; max-height:220px; border-radius:12px; background:#000;
+    object-fit:cover; transform:scaleX(-1); display:none;}
+  #cameraVideo.live{display:block;}
+  #cameraCount{font-size:120px; line-height:1; font-weight:800; color:var(--accent);}
+  #cameraPadLabel{font-size:20px; font-weight:700;}
+  #cameraStatus{font-size:16px; font-weight:700; color:var(--accent2);}
+  #cameraPadHint{font-size:14px; font-weight:600; color:var(--muted);}
+  #cameraMeterWrap{width:80%; height:12px; border-radius:6px; background:var(--card);
+    border:1px solid var(--line); overflow:hidden;}
+  #cameraMeter{height:100%; width:0%; background:var(--accent); transition:width .12s linear;}
+  #cameraPhase{font-size:22px; font-weight:800; min-height:28px;}
+  #cameraUnsupported{display:none; background:#3a2f14; color:#ffd97a; border:1px solid #6b5518;
+    border-radius:12px; padding:12px; margin-top:10px; font-size:15px; text-align:center;}
+  #cameraUnsupported.show{display:block;}
   /* ---------- Today / stats ---------- */
   .bignums{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
   .bignum{background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
@@ -270,6 +323,57 @@
       <button class="btn primary" id="logBtn">LOG 10 Push-ups</button>
       <button class="btn" id="copyLastBtn">Copy last set</button>
       <p class="small muted center" id="gestureTip">Tip: double-tap or hold the big number to log instantly.</p>
+      <button class="btn" id="noseModeBtn" aria-pressed="false" aria-expanded="false">👃 Nose Mode</button>
+      <div id="nosePanel">
+        <div id="nosePad" role="button" tabindex="0" aria-label="Nose Mode tap target. Tap to count one rep.">
+          <div id="noseCount" aria-live="polite">0</div>
+          <div id="nosePadLabel">Tap with your nose to count</div>
+          <div id="nosePadHint">Counting <span id="noseExercise">push-ups</span> · counts up from 0</div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="noseResetBtn">Reset to 0</button>
+          <button class="btn" id="noseCancelBtn">Cancel</button>
+        </div>
+        <button class="btn primary" id="noseLogBtn">LOG 0 Push-ups</button>
+        <p class="small muted center">Done logs the counted reps as one set for the exercise selected above, through the same LOG flow as the big LOG button. Cancel throws the count away.</p>
+      </div>
+      <button class="btn" id="voiceModeBtn" aria-pressed="false" aria-expanded="false">🎤 Voice Mode</button>
+      <div id="voicePanel">
+        <div id="voiceDisplay">
+          <div id="voiceCount" aria-live="polite">0</div>
+          <div id="voicePadLabel">Say each rep number out loud</div>
+          <div id="voiceStatus">Not listening</div>
+          <div id="voicePadHint">Counting <span id="voiceExercise">push-ups</span> · counts up from 0 · next: <span id="voiceNext">1</span></div>
+          <div id="voiceHeard"></div>
+        </div>
+        <div id="voiceUnsupported" role="alert"></div>
+        <div class="btnrow">
+          <button class="btn" id="voiceResetBtn">Reset to 0</button>
+          <button class="btn" id="voiceCancelBtn">Cancel</button>
+        </div>
+        <button class="btn primary" id="voiceLogBtn">LOG 0 Push-ups</button>
+        <p class="small muted center">Voice Mode listens only while this panel is open. Say the next number (1, then 2, then 3…) and each counted rep gets a soft tone. Done logs the counted reps as one set for the exercise selected above, through the same LOG flow as the big LOG button. Cancel throws the count away and stops listening.</p>
+      </div>
+      <button class="btn" id="cameraModeBtn" aria-pressed="false" aria-expanded="false">📷 Camera Coach</button>
+      <div id="cameraPanel">
+        <div id="cameraDisplay">
+          <video id="cameraVideo" playsinline muted autoplay aria-label="Camera preview. Video stays on this device and is never recorded or uploaded."></video>
+          <div id="cameraCount" aria-live="polite">0</div>
+          <div id="cameraPadLabel">Camera counts your reps</div>
+          <div id="cameraPhase" aria-live="polite"></div>
+          <div id="cameraStatus">Camera off</div>
+          <div id="cameraMeterWrap" aria-hidden="true"><div id="cameraMeter"></div></div>
+          <div id="cameraPadHint">Coaching <span id="cameraExercise">push-ups</span> · counts up from 0 · prop the phone at floor level, side-on, whole body in frame</div>
+        </div>
+        <div id="cameraUnsupported" role="alert"></div>
+        <button class="btn" id="cameraManualBtn">+1 — count one rep by hand</button>
+        <div class="btnrow">
+          <button class="btn" id="cameraResetBtn">Reset to 0</button>
+          <button class="btn" id="cameraCancelBtn">Cancel</button>
+        </div>
+        <button class="btn primary" id="cameraLogBtn">LOG 0 Push-ups</button>
+        <p class="small muted center">Camera Coach runs only while this panel is open, entirely on this device: video is never recorded, stored, or uploaded, and the camera turns off when the panel closes. It counts full down-and-up movement cycles; it does not judge form. Done logs the counted reps as one set for the exercise selected above, through the same LOG flow as the big LOG button. Cancel throws the count away and turns the camera off.</p>
+      </div>
     </div>
     <div class="card">
       <button class="collapsehead" id="missedHead" aria-expanded="false">
@@ -691,6 +795,12 @@ let missedCount = 2;
 let missedExpanded = false;
 let recentExpanded = false;
 let cogOpen = false;
+let noseMode = false;
+let noseCount = 0;   // Nose Mode session count, counts UP from 0
+let voiceMode = false;
+let voiceCount = 0;  // Voice Mode session count, counts UP from 0
+let cameraMode = false;
+let cameraCount = 0; // Camera Coach session count, counts UP from 0
 const openExerciseDetails = new Set();
 
 const $ = id => document.getElementById(id);
@@ -782,6 +892,9 @@ function logSet(slug, reps, opts) {
   return entry;
 }
 function updateLogButton() {
+  if (typeof renderNose === 'function' && document.getElementById('nosePanel')) renderNose();
+  if (typeof renderVoice === 'function' && document.getElementById('voicePanel')) renderVoice();
+  if (typeof renderCamera === 'function' && document.getElementById('cameraPanel')) renderCamera();
   const ex = data.exercises.find(e => e.slug === selectedExercise);
   $('logBtn').textContent = 'LOG ' + $('repSlider').value + ' ' + (ex ? ex.name : '');
   $('bigExercise').textContent = ex ? ex.name.toLowerCase() : '';
@@ -896,12 +1009,12 @@ bigWrap.addEventListener('contextmenu', e => e.preventDefault());
 /* Double-tap anywhere else on the log card (never on a control) logs too. */
 const logCard = $('logCard');
 logCard.addEventListener('pointerdown', e => {
-  if (e.target.closest('button, input, select, a, .chip, .exchip, #bigWrap, #cogPanel')) return;
+  if (e.target.closest('button, input, select, a, .chip, .exchip, #bigWrap, #cogPanel, #nosePanel, #voicePanel, #cameraPanel')) return;
   beginPress(e, 'card');
 });
 logCard.addEventListener('pointermove', movePress);
 logCard.addEventListener('pointerup', e => {
-  if (e.target.closest('button, input, select, a, .chip, .exchip, #bigWrap, #cogPanel')) { press = null; return; }
+  if (e.target.closest('button, input, select, a, .chip, .exchip, #bigWrap, #cogPanel, #nosePanel, #voicePanel, #cameraPanel')) { press = null; return; }
   endPress(e, 'card');
 });
 logCard.addEventListener('pointercancel', () => { press = null; cancelHold(); lastTapAt = 0; });
@@ -911,6 +1024,523 @@ $('cogBtn').addEventListener('click', () => {
   $('cogPanel').classList.toggle('open', cogOpen);
   $('cogBtn').setAttribute('aria-expanded', String(cogOpen));
 });
+
+
+/* ---------------- Nose Mode (PHI-13) ----------------
+   A big tap target for counting reps hands-free (e.g. with your nose
+   while in push-up position). Every tap counts UP one rep from 0.
+   It is NOT a separate counter: Done calls the same logSet() the big
+   LOG button uses, for the currently selected exercise, so the set
+   lands in the same logs, totals, max-set, celebration and sync. */
+function renderNose() {
+  const ex = data.exercises.find(e => e.slug === selectedExercise);
+  $('nosePanel').classList.toggle('open', noseMode);
+  $('noseModeBtn').setAttribute('aria-pressed', String(noseMode));
+  $('noseModeBtn').setAttribute('aria-expanded', String(noseMode));
+  $('noseModeBtn').textContent = noseMode ? '👃 Nose Mode: ON' : '👃 Nose Mode';
+  $('noseCount').textContent = noseCount;
+  $('noseExercise').textContent = ex ? ex.name.toLowerCase() : '';
+  $('noseLogBtn').textContent = 'LOG ' + noseCount + ' ' + (ex ? ex.name : '');
+  $('noseLogBtn').disabled = noseCount <= 0;
+}
+function setNoseMode(on) {
+  noseMode = !!on;
+  if (noseMode) noseCount = 0;   // every session starts at 0 and counts up
+  renderNose();
+  if (noseMode) $('nosePad').focus({ preventScroll: true });
+}
+function noseTap() {
+  if (!noseMode) return;
+  noseCount += 1;
+  renderNose();
+  vibrate(12);
+}
+$('noseModeBtn').addEventListener('click', () => setNoseMode(!noseMode));
+$('nosePad').addEventListener('pointerdown', e => { e.preventDefault(); noseTap(); });
+$('nosePad').addEventListener('keydown', e => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); noseTap(); }
+});
+$('nosePad').addEventListener('contextmenu', e => e.preventDefault());
+$('noseResetBtn').addEventListener('click', () => { noseCount = 0; renderNose(); });
+$('noseCancelBtn').addEventListener('click', () => setNoseMode(false));
+$('noseLogBtn').addEventListener('click', () => {
+  const reps = noseCount;
+  if (!reps) { toast('Tap the big pad to count some reps first'); return; }
+  setNoseMode(false);            // resets the session count to 0
+  logSet(selectedExercise, reps); // the exact same path as the LOG button
+});
+
+/* ---------------- Voice Mode (PHI-14) ----------------
+   Hands-free counting by speaking each rep number aloud. Follows the
+   Nose Mode pattern: an in-memory session count that counts UP from 0,
+   and Done calls the same logSet() the big LOG button uses, for the
+   currently selected exercise. No separate storage or counter silo.
+   Speech recognition (Web Speech API) runs ONLY while this panel is
+   active: starting the panel creates and starts it, and Cancel, Done
+   (LOG) or toggling the panel off stops it. A rep counts only when the
+   spoken number is exactly the next expected count (1, then 2, ...),
+   which also makes duplicate / interim repeats and out-of-sequence
+   numbers harmless: they are simply ignored. */
+let voiceRecognition = null;   // live SpeechRecognition instance, or null
+let voiceWantListening = false; // true only while the panel is active
+let voiceListening = false;     // true while recognition is actually running
+let voiceUnsupportedMsg = '';   // set when the API / mic is unavailable
+let voiceHeardText = '';        // last transcript heard, shown in the panel
+let voiceAudioCtx = null;       // WebAudio context for the confirmation tone
+
+const VOICE_ONES = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7,
+  eight:8, nine:9, ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15,
+  sixteen:16, seventeen:17, eighteen:18, nineteen:19,
+  /* common recognition homophones for the small numbers */
+  won:1, to:2, too:2, for:4, ate:8 };
+const VOICE_TENS = { twenty:20, thirty:30, forty:40, fifty:50, sixty:60,
+  seventy:70, eighty:80, ninety:90 };
+
+/* Extract the numbers from a transcript, in order. Handles digits
+   ("1", "23") and number words, including compounds ("twenty one",
+   "twenty-one" -> 21) and hundreds ("one hundred five" -> 105). */
+function parseSpokenNumbers(text) {
+  const tokens = String(text || '').toLowerCase()
+    .replace(/[-,]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (/^\d+$/.test(t)) { out.push(parseInt(t, 10)); continue; }
+    if (t in VOICE_TENS) {
+      let n = VOICE_TENS[t];
+      const next = tokens[i + 1];
+      if (next && next in VOICE_ONES && VOICE_ONES[next] >= 1 && VOICE_ONES[next] <= 9) {
+        n += VOICE_ONES[next]; i++;
+      }
+      out.push(n); continue;
+    }
+    if (t in VOICE_ONES) {
+      let n = VOICE_ONES[t];
+      if (tokens[i + 1] === 'hundred') {
+        n = (n === 0 ? 1 : n) * 100; i++;
+        const tens = tokens[i + 1], ones = tokens[i + 2];
+        if (tens && tens in VOICE_TENS) {
+          n += VOICE_TENS[tens]; i++;
+          if (ones && ones in VOICE_ONES && VOICE_ONES[ones] >= 1 && VOICE_ONES[ones] <= 9) { n += VOICE_ONES[ones]; i++; }
+        } else if (tens && tens in VOICE_ONES && VOICE_ONES[tens] >= 1) { n += VOICE_ONES[tens]; i++; }
+      }
+      out.push(n); continue;
+    }
+    /* any other word is not a number: ignore it */
+  }
+  return out;
+}
+
+/* Short, soft confirmation tone for a counted rep (WebAudio). Created
+   lazily inside the toggle click (a user gesture) so autoplay rules
+   are satisfied; any failure just means no tone, never a broken count. */
+function playVoiceTone() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!voiceAudioCtx) voiceAudioCtx = new AC();
+    if (voiceAudioCtx.state === 'suspended') {
+      const p = voiceAudioCtx.resume();
+      if (p && p.catch) p.catch(() => {});
+    }
+    const t0 = voiceAudioCtx.currentTime;
+    const osc = voiceAudioCtx.createOscillator();
+    const gain = voiceAudioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+    osc.connect(gain); gain.connect(voiceAudioCtx.destination);
+    osc.start(t0); osc.stop(t0 + 0.18);
+  } catch (e) { /* tone is best-effort only */ }
+}
+
+/* Count the numbers in one transcript, in order. A number counts only
+   if it is exactly the next expected count; everything else (duplicates,
+   interim repeats, out-of-sequence numbers, non-numbers) is ignored. */
+function voiceHandleTranscript(text) {
+  if (!voiceMode) return;
+  voiceHeardText = String(text || '');
+  const numbers = parseSpokenNumbers(text);
+  let counted = false;
+  numbers.forEach(n => {
+    if (n === voiceCount + 1) {
+      voiceCount += 1;
+      counted = true;
+      playVoiceTone();
+      vibrate(12);
+    }
+  });
+  renderVoice();
+  return counted;
+}
+
+function speechRecognitionCtor() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function startVoiceRecognition() {
+  const Ctor = speechRecognitionCtor();
+  if (!Ctor) {
+    voiceUnsupportedMsg = 'Voice counting is not supported in this browser (no Web Speech API). ' +
+      'Everything else still works: use the slider, Nose Mode, or the LOG button.';
+    voiceListening = false;
+    renderVoice();
+    return;
+  }
+  voiceUnsupportedMsg = '';
+  try {
+    voiceRecognition = new Ctor();
+    voiceRecognition.continuous = true;
+    voiceRecognition.interimResults = true;
+    voiceRecognition.lang = 'en-US';
+    voiceRecognition.maxAlternatives = 1;
+    voiceRecognition.onresult = e => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const result = e.results[i];
+        if (result && result[0]) voiceHandleTranscript(result[0].transcript);
+      }
+    };
+    voiceRecognition.onerror = e => {
+      voiceListening = false;
+      if (e && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) {
+        voiceWantListening = false;
+        voiceUnsupportedMsg = 'Microphone access was blocked. Allow the microphone for this page, ' +
+          'then close and reopen Voice Mode. Nothing else is affected.';
+      } else if (e && e.error === 'audio-capture') {
+        voiceWantListening = false;
+        voiceUnsupportedMsg = 'No microphone was found. Voice counting cannot run, but everything else still works.';
+      }
+      renderVoice();
+    };
+    voiceRecognition.onend = () => {
+      voiceListening = false;
+      /* Chrome ends recognition on its own after pauses; restart it only
+         while the panel is still active, never outside an active set. */
+      if (voiceMode && voiceWantListening) {
+        try { voiceRecognition.start(); voiceListening = true; } catch (err) { /* already running or blocked */ }
+      }
+      renderVoice();
+    };
+    voiceWantListening = true;
+    voiceRecognition.start();
+    voiceListening = true;
+  } catch (e) {
+    voiceListening = false;
+    voiceWantListening = false;
+    voiceUnsupportedMsg = 'Voice counting could not start in this browser. Everything else still works.';
+  }
+  renderVoice();
+}
+
+function stopVoiceRecognition() {
+  voiceWantListening = false;
+  voiceListening = false;
+  if (voiceRecognition) {
+    try { voiceRecognition.onend = null; voiceRecognition.stop(); } catch (e) {}
+    try { voiceRecognition.abort(); } catch (e) {}
+    voiceRecognition = null;
+  }
+}
+
+function renderVoice() {
+  const ex = data.exercises.find(e => e.slug === selectedExercise);
+  $('voicePanel').classList.toggle('open', voiceMode);
+  $('voiceModeBtn').setAttribute('aria-pressed', String(voiceMode));
+  $('voiceModeBtn').setAttribute('aria-expanded', String(voiceMode));
+  $('voiceModeBtn').textContent = voiceMode ? '🎤 Voice Mode: ON' : '🎤 Voice Mode';
+  $('voiceCount').textContent = voiceCount;
+  $('voiceExercise').textContent = ex ? ex.name.toLowerCase() : '';
+  $('voiceNext').textContent = voiceCount + 1;
+  $('voiceLogBtn').textContent = 'LOG ' + voiceCount + ' ' + (ex ? ex.name : '');
+  $('voiceLogBtn').disabled = voiceCount <= 0;
+  const unsupported = $('voiceUnsupported');
+  if (voiceUnsupportedMsg) {
+    unsupported.textContent = voiceUnsupportedMsg;
+    unsupported.classList.add('show');
+  } else {
+    unsupported.textContent = '';
+    unsupported.classList.remove('show');
+  }
+  $('voiceStatus').textContent = !voiceMode ? 'Not listening'
+    : voiceUnsupportedMsg ? 'Not listening'
+    : voiceListening ? 'Listening… say ' + (voiceCount + 1)
+    : 'Starting microphone…';
+  $('voiceHeard').textContent = voiceHeardText ? ('Heard: "' + voiceHeardText + '"') : '';
+}
+function setVoiceMode(on) {
+  if (on) {
+    voiceMode = true;
+    voiceCount = 0;             // every session starts at 0 and counts up
+    voiceHeardText = '';
+    voiceUnsupportedMsg = '';
+    renderVoice();
+    startVoiceRecognition();    // mic / recognition only while panel is active
+  } else {
+    stopVoiceRecognition();     // stopping/cancelling ends recognition
+    voiceMode = false;
+    renderVoice();
+  }
+}
+$('voiceModeBtn').addEventListener('click', () => setVoiceMode(!voiceMode));
+$('voiceResetBtn').addEventListener('click', () => { voiceCount = 0; voiceHeardText = ''; renderVoice(); });
+$('voiceCancelBtn').addEventListener('click', () => setVoiceMode(false));
+$('voiceLogBtn').addEventListener('click', () => {
+  const reps = voiceCount;
+  if (!reps) { toast('Say some rep numbers first (1, 2, 3…)'); return; }
+  setVoiceMode(false);            // ends recognition before logging
+  logSet(selectedExercise, reps); // the exact same path as the LOG button
+});
+
+/* ---------------- Camera Coach Mode (PHI-15) ----------------
+   Camera-based counting that follows the Nose/Voice pattern: an
+   in-memory session count that counts UP from 0, and Done calls the
+   same logSet() the big LOG button uses, for the currently selected
+   exercise. No separate storage or counter silo.
+   Research: notes/camera-coach/RESEARCH.md. Verdict there: borrow the
+   hysteresis rep-counter design proven by MediaPipe pose counters,
+   build a dependency-free motion pipeline (frame differencing on a
+   small offscreen canvas), and do not load a pose runtime in this
+   pass. The scalar fed to the state machine is the smoothed vertical
+   centroid of the pixels that changed between frames: in push-up
+   framing the body mass visibly rises and falls in the image.
+   Privacy: on-device only. Frames live in memory and are discarded;
+   nothing is recorded, stored, exported, or uploaded, and every
+   camera track is stopped when the panel closes. Visual cues first:
+   big count, phase line, status line, and a live motion meter. */
+let cameraStream = null;       // live MediaStream, or null
+let cameraTimer = null;        // frame-sampling interval id, or null
+let cameraPrevFrame = null;    // previous sampled frame (Uint8ClampedArray)
+let cameraUnsupportedMsg = ''; // set when camera / API is unavailable
+let cameraLastMotion = 0;      // last motion score 0..1, drives the meter
+let cameraPhase = 'up';        // state machine phase: 'up' | 'down'
+let cameraSmoothY = null;      // EMA-smoothed motion centroid (0..1)
+let cameraExtremeY = null;     // extreme smoothed centroid this phase
+let cameraLastRepAt = 0;       // timestamp of the last counted rep
+const CAMERA_DOWN_TRAVEL = 0.05;  // centroid fall (frame fraction) = down
+const CAMERA_UP_TRAVEL = 0.035;   // centroid rise from the bottom = rep
+const CAMERA_MIN_REP_MS = 900;    // minimum time between counted reps
+const CAMERA_MIN_MOTION = 0.004;  // ignore near-still frames
+const CAMERA_SAMPLE_MS = 120;     // frame sampling interval
+const CAMERA_W = 160, CAMERA_H = 120; // offscreen sampling size
+const cameraCanvas = document.createElement('canvas');
+cameraCanvas.width = CAMERA_W; cameraCanvas.height = CAMERA_H;
+const cameraCtx = cameraCanvas.getContext('2d', { willReadFrequently: true });
+
+/* Pure frame differencing: compare two RGBA frames on a sampled grid.
+   Returns { score, centroidY }: score is the share of sampled pixels
+   that changed materially; centroidY is the mean vertical position
+   (0..1) of the changed pixels, or null when nothing changed. */
+function cameraMotionLevel(prev, curr, width, height) {
+  if (!prev || !curr || prev.length !== curr.length) return { score: 0, centroidY: null };
+  const step = 4; // sample every 4th pixel in each dimension
+  let changed = 0, total = 0, ySum = 0;
+  for (let y = 0; y < height; y += step) {
+    for (let x = 0; x < width; x += step) {
+      const i = (y * width + x) * 4;
+      const pg = (prev[i] + prev[i + 1] + prev[i + 2]) / 3;
+      const cg = (curr[i] + curr[i + 1] + curr[i + 2]) / 3;
+      total++;
+      if (Math.abs(cg - pg) > 30) { changed++; ySum += y; }
+    }
+  }
+  if (!total || !changed) return { score: 0, centroidY: null };
+  return { score: changed / total, centroidY: (ySum / changed) / height };
+}
+
+/* The rep state machine (hysteresis, per the research doc): in the
+   'up' phase, track the highest body position; when the smoothed
+   centroid falls CAMERA_DOWN_TRAVEL below it, the rep is 'down'. In
+   the 'down' phase, track the lowest position; when the centroid
+   rises CAMERA_UP_TRAVEL back up, one rep counts — but never faster
+   than CAMERA_MIN_REP_MS between reps, so jitter and half-reps at
+   one boundary cannot double-fire. Returns true when a rep counted. */
+function cameraFeedSample(centroidY, motionScore, nowMs) {
+  if (!cameraMode) return false;
+  if (centroidY === null || centroidY === undefined || !(motionScore >= CAMERA_MIN_MOTION)) return false;
+  const now = typeof nowMs === 'number' ? nowMs : Date.now();
+  cameraSmoothY = cameraSmoothY === null ? centroidY
+    : cameraSmoothY + 0.35 * (centroidY - cameraSmoothY);
+  if (cameraExtremeY === null) { cameraExtremeY = cameraSmoothY; return false; }
+  if (cameraPhase === 'up') {
+    if (cameraSmoothY < cameraExtremeY) cameraExtremeY = cameraSmoothY;
+    if (cameraSmoothY - cameraExtremeY > CAMERA_DOWN_TRAVEL) {
+      cameraPhase = 'down';
+      cameraExtremeY = cameraSmoothY;
+      renderCamera();
+    }
+    return false;
+  }
+  /* phase === 'down' */
+  if (cameraSmoothY > cameraExtremeY) cameraExtremeY = cameraSmoothY;
+  if (cameraExtremeY - cameraSmoothY > CAMERA_UP_TRAVEL) {
+    cameraPhase = 'up';
+    cameraExtremeY = cameraSmoothY;
+    if (now - cameraLastRepAt >= CAMERA_MIN_REP_MS) {
+      cameraLastRepAt = now;
+      cameraCount += 1;
+      vibrate(12);
+      renderCamera();
+      return true;
+    }
+    renderCamera();
+  }
+  return false;
+}
+
+function cameraResetCounter() {
+  cameraPhase = 'up';
+  cameraSmoothY = null;
+  cameraExtremeY = null;
+  cameraLastRepAt = 0;
+  cameraLastMotion = 0;
+  cameraPrevFrame = null;
+}
+
+/* One sampling tick: draw the live video to the offscreen canvas,
+   diff against the previous frame, feed the state machine. Frames
+   are read into memory only and immediately discarded. */
+function cameraSampleTick() {
+  const video = $('cameraVideo');
+  if (!cameraMode || !cameraStream || !video || video.readyState < 2 || !cameraCtx) return;
+  try {
+    cameraCtx.drawImage(video, 0, 0, CAMERA_W, CAMERA_H);
+    const frame = cameraCtx.getImageData(0, 0, CAMERA_W, CAMERA_H).data;
+    const motion = cameraMotionLevel(cameraPrevFrame, frame, CAMERA_W, CAMERA_H);
+    cameraPrevFrame = frame;
+    cameraLastMotion = motion.score;
+    cameraFeedSample(motion.centroidY, motion.score, Date.now());
+    const meter = $('cameraMeter');
+    if (meter) meter.style.width = Math.round(Math.min(1, motion.score * 3) * 100) + '%';
+  } catch (e) { /* a bad frame is skipped, never fatal */ }
+}
+
+function cameraApiAvailable() {
+  return !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+}
+
+async function startCamera() {
+  if (!cameraApiAvailable()) {
+    cameraUnsupportedMsg = 'Camera counting is not available in this browser (no camera API). ' +
+      'Everything else still works: use the slider, Nose Mode, Voice Mode, or the LOG button.';
+    renderCamera();
+    return;
+  }
+  cameraUnsupportedMsg = '';
+  renderCamera();
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+      audio: false
+    });
+  } catch (e) {
+    cameraStream = null;
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) {
+      cameraUnsupportedMsg = 'Camera access was blocked. Allow the camera for this page, ' +
+        'then close and reopen Camera Coach. Nothing else is affected.';
+    } else if (e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError')) {
+      cameraUnsupportedMsg = 'No camera was found on this device. Camera counting cannot run, ' +
+        'but everything else still works.';
+    } else {
+      cameraUnsupportedMsg = 'The camera could not start in this browser. Everything else still works.';
+    }
+    renderCamera();
+    return;
+  }
+  if (!cameraMode) { stopCamera(); return; } // panel closed while permission was pending
+  const video = $('cameraVideo');
+  try {
+    video.srcObject = cameraStream;
+    const p = video.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) { /* preview failure does not stop counting */ }
+  cameraPrevFrame = null;
+  if (cameraTimer) clearInterval(cameraTimer);
+  cameraTimer = setInterval(cameraSampleTick, CAMERA_SAMPLE_MS);
+  renderCamera();
+}
+
+function stopCamera() {
+  if (cameraTimer) { clearInterval(cameraTimer); cameraTimer = null; }
+  if (cameraStream) {
+    try { cameraStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); } catch (e) {}
+    cameraStream = null;
+  }
+  const video = $('cameraVideo');
+  if (video) { try { video.pause(); } catch (e) {} video.srcObject = null; }
+  cameraPrevFrame = null;
+  cameraLastMotion = 0;
+}
+
+function renderCamera() {
+  const ex = data.exercises.find(e => e.slug === selectedExercise);
+  $('cameraPanel').classList.toggle('open', cameraMode);
+  $('cameraModeBtn').setAttribute('aria-pressed', String(cameraMode));
+  $('cameraModeBtn').setAttribute('aria-expanded', String(cameraMode));
+  $('cameraModeBtn').textContent = cameraMode ? '📷 Camera Coach: ON' : '📷 Camera Coach';
+  $('cameraCount').textContent = cameraCount;
+  $('cameraExercise').textContent = ex ? ex.name.toLowerCase() : '';
+  $('cameraLogBtn').textContent = 'LOG ' + cameraCount + ' ' + (ex ? ex.name : '');
+  $('cameraLogBtn').disabled = cameraCount <= 0;
+  $('cameraVideo').classList.toggle('live', !!(cameraMode && cameraStream));
+  const unsupported = $('cameraUnsupported');
+  if (cameraUnsupportedMsg) {
+    unsupported.textContent = cameraUnsupportedMsg;
+    unsupported.classList.add('show');
+  } else {
+    unsupported.textContent = '';
+    unsupported.classList.remove('show');
+  }
+  $('cameraStatus').textContent = !cameraMode ? 'Camera off'
+    : cameraUnsupportedMsg ? 'Camera unavailable'
+    : cameraStream ? 'Camera on — counting on this device only'
+    : 'Starting camera…';
+  $('cameraPhase').textContent = !cameraMode || cameraUnsupportedMsg ? ''
+    : !cameraStream ? 'Get into position…'
+    : cameraPhase === 'down' ? 'Push back up!'
+    : cameraCount > 0 || cameraExtremeY !== null ? 'Go down…'
+    : 'Get into position…';
+}
+function setCameraMode(on) {
+  if (on) {
+    cameraMode = true;
+    cameraCount = 0;            // every session starts at 0 and counts up
+    cameraUnsupportedMsg = '';
+    cameraResetCounter();
+    renderCamera();
+    startCamera();              // camera runs only while the panel is active
+  } else {
+    stopCamera();               // closing the panel always stops the camera
+    cameraMode = false;
+    renderCamera();
+  }
+}
+$('cameraModeBtn').addEventListener('click', () => setCameraMode(!cameraMode));
+$('cameraResetBtn').addEventListener('click', () => { cameraCount = 0; cameraResetCounter(); renderCamera(); });
+$('cameraCancelBtn').addEventListener('click', () => setCameraMode(false));
+$('cameraManualBtn').addEventListener('click', () => {
+  if (!cameraMode) return;
+  cameraCount += 1;
+  vibrate(12);
+  renderCamera();
+});
+$('cameraLogBtn').addEventListener('click', () => {
+  const reps = cameraCount;
+  if (!reps) { toast('Let the camera count some reps first, or use +1'); return; }
+  setCameraMode(false);          // turns the camera off before logging
+  logSet(selectedExercise, reps); // the exact same path as the LOG button
+});
+window.addEventListener('pagehide', () => { if (cameraStream) stopCamera(); });
+/* Exposed for headless tests (stubbed camera / synthetic samples). */
+window.CameraCoach = {
+  feedSample: cameraFeedSample,
+  motionLevel: cameraMotionLevel,
+  resetCounter: cameraResetCounter,
+  getState: () => ({ mode: cameraMode, count: cameraCount, phase: cameraPhase,
+                     streaming: !!cameraStream, unsupported: cameraUnsupportedMsg })
+};
 
 /* ---------------- Missed sets + split ---------------- */
 function logMissedSets(repsList) {

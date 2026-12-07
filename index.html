@@ -280,7 +280,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
   <div class="sec-head">
     <span class="tag">Live demo</span>
     <h2 style="margin-top:12px">Try it — this one actually works</h2>
-    <p>Slide, log a set, try the snooze. Sample numbers only — this demo forgets everything when you close the tab. Your own copy remembers yours.</p>
+    <p>Spin the dial, log a set, try the snooze. Sample numbers only — this demo forgets everything when you close the tab. Your own copy remembers yours.</p>
   </div>
 
   <div class="demo-shell">
@@ -349,7 +349,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
         </div>
       </div>
     </div>
-    <div class="demo-note">In the real copy, check-ins land on the rhythm you set in the app (every 20 minutes by default) from 11 AM to your day-end and ask one question — <em>how many did you do?</em> — answered with this same slider. No typing, no spreadsheet, no guilt-trip notifications.</div>
+    <div class="demo-note">In the real copy, check-ins land on the rhythm you set in the app (every 20 minutes by default) from 11 AM to your day-end and ask one question — <em>how many did you do?</em> — answered with this same dial. No typing, no spreadsheet, no guilt-trip notifications.</div>
   </div>
 </section>
 
@@ -402,10 +402,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
       <li><strong>Copy</strong> the prompt below.</li>
       <li><strong>Paste</strong> it into a new Muse chat and send.</li>
       <li><strong>Confirm</strong> your start date, daily window, and exercises when Muse asks — or just say “use the defaults.”</li>
-      <li><strong>Log your first set</strong> with the slider. That's it, you're in the challenge.</li>
+      <li><strong>Log your first set</strong> with the dial. That's it, you're in the challenge.</li>
     </ol>
     <div class="prompt-box">
-      <div class="pb-head"><span>Copy-paste prompt — for Muse (v3, self-contained)</span><button class="copy-btn" type="button" data-copy="promptClaude">Copy prompt</button></div>
+      <div class="pb-head"><span>Copy-paste prompt — for Muse (v4, self-contained)</span><button class="copy-btn" type="button" data-copy="promptClaude">Copy prompt</button></div>
       <textarea id="promptClaude" readonly>IMPORTANT — READ FIRST: This prompt is fully self-contained. Every link you need is written out in full inside this prompt below. You do NOT need any other link, file, or page to build this. Do NOT stop, stall, or reply saying a link is missing, that you cannot access the demo, or that you need me to provide a URL. If a reference link does not open for you, ignore it and build entirely from the spec in this prompt — the spec below is complete.
 
 REFERENCE LINKS — all included right here in this prompt:
@@ -433,13 +433,15 @@ LAYOUT — five tabs, succinct icon menu:
 LOG TAB — make logging almost zero-effort:
 - Exercise switcher for the current exercise.
 - A GIANT rep number display.
-- An OVERSIZED slider (fat track, big thumb, easy to hit with a thumb) — range 0–60 — plus quick chips 5 / 10 / 15 / 20 / 25 and a ★ suggestion chip set to today's suggested set size.
-- A HUGE full-width LOG button under the slider.
+- A ROTARY THUMB DIAL as the main way to set the count: it starts at the amount of my last logged set for this exercise, each click changes the count by ±1, clamped between 1 and 100, and tapping the dial's CENTER HUB logs the current value. Plus quick chips 5 / 10 / 15 / 20 / 25 and a ★ suggestion chip set to today's suggested set size.
+- A HUGE full-height LOG button running down the side of the log card.
+- An UNDO bar for about 6 seconds after every log, with an Undo button that removes exactly that set.
+- PER-EXERCISE COLORS: every exercise has its own color and icon from a 6-color palette (push-ups lime, squats orange, sit-ups cyan; a new exercise takes the next color, recycling after six). The active exercise shows a colored "Now logging" banner, and the dial, the LOG button, and the exercise rail all take its color. Each exercise has a color picker with the 6 swatches plus a custom color.
 - "Copy last set" button: one tap logs the same reps as my previous set for that exercise (e.g. if my last push-ups set was 15, it logs 15 again). If there is no previous set for that exercise, disable it or explain briefly.
-- Double-tap to log: double-tapping the giant rep number, or double-tapping anywhere else on the log card that is NOT a control (not the slider, chips, buttons, or inputs), logs the current slider amount instantly.
+- Double-tap to log: double-tapping the giant rep number, or double-tapping anywhere else on the log card that is NOT a control (not the dial, chips, buttons, or inputs), logs the current dial amount instantly.
 - Quick-log settings behind a gear cog in the log card header (closed by default): gesture choice of double-tap or hold / double tap / hold / buttons only. Hold means pressing the giant number for about 650ms while a ring fills. Movement over ~10px during a press cancels the gesture (it is a scroll); suppress the iOS selection/callout popup on the number; on a quick-log show a "+N logged" burst at the tap point for 2+ seconds, then lock gestures for 10 seconds with the countdown on the number (the LOG button, Copy last set, and missed-sets logger stay live).
-- The exercise switcher is a horizontal swipe row; tapping the star on a pill favorites that exercise, and favorites stay first.
-- "Forgot to log some sets?" card, collapsed by default: log missed sets as separate entries dated today (a count of identical sets of the slider value, 1 to 5, or a typed list like 12, 10, 8) so totals rise without inflating max set, with a confirmation of what was logged. Recent sets start collapsed behind a summary header; any set of 2+ reps can be Split into two near-halves on the same date.
+- The exercise switcher is a plain tappable list in a right rail beside the logger, one row per exercise with a stepper (− / +); tapping the star on a row favorites that exercise, and favorites stay first.
+- "Forgot to log some sets?" card, collapsed by default: log missed sets as separate entries dated today (a count of identical sets of the dial value, 1 to 5, or a typed list like 12, 10, 8) so totals rise without inflating max set, with a confirmation of what was logged. Recent sets start collapsed behind a summary header; any set of 2+ reps can be Split into two near-halves on the same date.
 - Every set is stored with exercise, reps, date, and time.
 
 TODAY TAB:
@@ -448,6 +450,8 @@ TODAY TAB:
 
 CELEBRATION:
 - When a logged set crosses today's push-up target, fire confetti plus a flexing smoothie cup character with a "Goal smashed!" message (a smoothie, never a beer). Only on the crossing set, at most once per day, and never on a rest day. Reaching the full 10,000 fires it too.
+- "CRUSHED IT": separately, when my total for today reaches the dynamic daily pace target (remaining ÷ days left — never a fixed 200), show a "Crushed it" state on the Today tab for the rest of the day. Never on a rest day. If the crossing set also reaches the pace target, fire the celebration once and keep "Crushed it" showing afterwards.
+- HANDS-FREE COUNTING: three extra panels that all log through the same set-logging path — Nose Mode (a big tap pad on the Log card; the count starts at 0, each tap adds a rep, then log the counted reps as one set), Voice Mode (a panel that counts reps I say out loud via speech recognition, only while the panel is open), and Camera Coach (counts reps from the camera by motion detection: smoothed vertical centroid of changed pixels with a two-threshold hysteresis cycle, no external pose runtime).
 
 PROGRESS TAB:
 - Left in the challenge/year view, per-set bar chart for today, totals, daily average, current streak (days hitting target), best day, 7-day / weekly analytics, and milestone badges at 500 / 1,000 / 2,500 / 5,000 / 7,500 / 10,000 total reps.
@@ -460,7 +464,7 @@ EXERCISES TAB:
 - "+ Add" / new exercise: I type a name and it immediately becomes tracked with its own daily total, all-time total, max set, and chart data.
 
 REMINDERS TAB:
-- Check-in rhythm: an always-visible card on this tab and on Today, with a slider from every 5 to 120 minutes (starts at 20), one-tap modes (Catch-up 10 / Normal 20 / Focused 45 / Deep work 60), and a live preview of check-ins left and per-set size while dragging; saving re-spreads the whole plan instantly. Scheduled check-in reminders run from 11:00 AM to my day-end (default 10:00 PM) at the CURRENT rhythm, asking "how many did you do?" with the same slider logging. Learn my habits: remember each saved rhythm by weekday/weekend and time of day, and after 3+ saves of the same value in one bucket, suggest it in the card with a one-tap Use button; list my learned patterns in the card.
+- Check-in rhythm: an always-visible card on this tab and on Today, with a slider from every 5 to 120 minutes (starts at 20), one-tap modes (Catch-up 10 / Normal 20 / Focused 45 / Deep work 60), and a live preview of check-ins left and per-set size while dragging; saving re-spreads the whole plan instantly. Scheduled check-in reminders run from 11:00 AM to my day-end (default 10:00 PM) at the CURRENT rhythm, asking "how many did you do?" with the same dial logging. Learn my habits: remember each saved rhythm by weekday/weekend and time of day, and after 3+ saves of the same value in one bucket, suggest it in the card with a one-tap Use button; list my learned patterns in the card.
 - Rest days: a Rest day card on the Today tab toggles today as a rest day (target 0, reminders quiet, logged reps count as bonus, and it can override the weekly rest day for one date), and a weekly rest-day picker here sets one weekday as a standing rest day, showing the work-day math. When any rest plan exists, the pace target and ahead/behind math spread the remaining goal over remaining work days; a planned rest day never shows as behind and never breaks the streak. On a rest day nothing fires and there is no suggested set.
 - Snooze via a slider for ANY duration (30 minutes to 7 days) in addition to quick mutes.
 - One-tap mute for the rest of the day and mute for the rest of the week.
@@ -493,7 +497,7 @@ SETUP &amp; FINISH:
       <li><strong>Run the acceptance checklist</strong> at the end of the prompt against what it built — send back anything that fails.</li>
     </ol>
     <div class="prompt-box">
-      <div class="pb-head"><span>Copy-paste prompt — the complete one-prompt build (v3)</span><button class="copy-btn" type="button" data-copy="promptAny">Copy full prompt</button></div>
+      <div class="pb-head"><span>Copy-paste prompt — the complete one-prompt build (v4)</span><button class="copy-btn" type="button" data-copy="promptAny">Copy full prompt</button></div>
       <textarea id="promptAny" readonly>IMPORTANT — READ FIRST: This prompt is fully self-contained. Every link you need is written out in full inside this prompt below. You do NOT need any other link, file, or page to build this. Do NOT stop, stall, or reply saying a link is missing, that you cannot access the demo, or that you need me to provide a URL. If a reference link does not open for you, ignore it and build entirely from the spec in this prompt — the spec below is complete.
 
 REFERENCE LINKS — all included right here in this prompt:
@@ -517,18 +521,21 @@ NAVIGATION — five tabs + floating Home:
 - Floating Home button: big, fixed at bottom right, floating ABOVE the tab bar and content, visible on EVERY tab/page, separate from the bottom tab menu. Tapping it goes to Today.
 
 LOG TAB — easiest possible logging:
-- Exercise switcher changes which exercise the slider logs.
-- GIANT rep number display, OVERSIZED slider (fat track, big thumb, range 0–60), quick chips 5 / 10 / 15 / 20 / 25 plus a ★ suggestion chip set to today's suggested set size, and a HUGE full-width LOG button reading the current value.
+- Exercise switcher changes which exercise the dial logs.
+- GIANT rep number display, a ROTARY THUMB DIAL as the primary input (starts at my last logged set for this exercise, ±1 per click, clamped 1–100, and tapping the dial's CENTER HUB logs the current value), quick chips 5 / 10 / 15 / 20 / 25 plus a ★ suggestion chip set to today's suggested set size, and a HUGE full-height LOG button down the side of the log card reading the current value.
+- UNDO bar: for about 6 seconds after every log, show an undo bar whose Undo button removes exactly that set.
+- PER-EXERCISE COLORS: each exercise has its own color and icon from a 6-color palette (push-ups lime, squats orange, sit-ups cyan; new exercises take the next palette color, recycling after six). The active exercise shows a colored "Now logging" banner and tints the dial, the LOG button, and the exercise rail with its color. A color picker per exercise offers the 6 swatches plus a custom color.
+- HANDS-FREE COUNTING panels, all logging through the same set-logging path: Nose Mode (a big tap pad on the Log card — count starts at 0, each tap adds one rep, then log the counted reps as one set), Voice Mode (speech-recognition counting via the Web Speech API, active only while the panel is open), Camera Coach (camera motion-detection counting: two-threshold hysteresis over the smoothed vertical centroid of changed pixels, no external pose runtime).
 - "Copy last set": one tap logs the same reps as my previous set for that exercise (label shows the value, e.g. "Copy last set — log 15 again"). Disable/hide if no previous set for that exercise.
-- Double-tap to log: double-tapping the giant number, or double-tapping anywhere else on the log card that is NOT a control (not slider/chips/buttons/inputs), logs the current slider amount — exactly one set per double-tap gesture, guard against double-counting.
+- Double-tap to log: double-tapping the giant number, or double-tapping anywhere else on the log card that is NOT a control (not dial/chips/buttons/inputs), logs the current dial amount — exactly one set per double-tap gesture, guard against double-counting.
 - Quick-log settings behind a gear cog in the log card header (closed by default): double-tap or hold / double tap only / hold only / buttons only. Hold is a ~650ms press with a ring that fills around the number. Movement over ~10px during a press cancels the gesture (it is a scroll). Suppress the iOS selection/callout popup on the giant number. On a quick-log show a "+N logged" burst at the tap point for 2+ seconds, then lock gestures for 10 seconds with the countdown shown on the number; the LOG button, Copy last set, and the missed-sets logger stay live during the lockout.
-- The exercise switcher is a horizontal swipe row; each pill has a star to favorite that exercise, and favorites sort first.
-- "Forgot to log some sets?" card (collapsed by default): log missed sets as separate entries dated today, either a count (1 to 5) of identical sets of the current slider value or a typed comma-separated list like 12, 10, 8. Totals rise, max set stays honest, and a confirmation lists what was logged. The recent sets list starts collapsed behind a summary header (sets today / total). Any set of 2+ reps has a Split action that replaces it with two near-halves on the same date.
+- The exercise switcher is a plain tappable list in a right rail beside the logger, one row per exercise with a stepper (− / +); each row has a star to favorite that exercise, and favorites sort first.
+- "Forgot to log some sets?" card (collapsed by default): log missed sets as separate entries dated today, either a count (1 to 5) of identical sets of the current dial value or a typed comma-separated list like 12, 10, 8. Totals rise, max set stays honest, and a confirmation lists what was logged. The recent sets list starts collapsed behind a summary header (sets today / total). Any set of 2+ reps has a Split action that replaces it with two near-halves on the same date.
 - No required typing anywhere. Every set stored with exercise, reps, date, and time. Recent sets listed and deletable without double-counting.
 
 TODAY TAB:
 - Left-today headline/ring, left in challenge, pace plan/badge, streak, max set, today's totals per exercise.
-- Also on Today: the Check-in rhythm card and a Rest day card (specified under REMINDERS TAB), and a Replay celebration button once today's target is complete. Celebration: the set that crosses today's target fires confetti plus a flexing smoothie cup ("Goal smashed!"), once per day; hitting the full goal fires it too.
+- Also on Today: the Check-in rhythm card and a Rest day card (specified under REMINDERS TAB), and a Replay celebration button once today's target is complete. Celebration: the set that crosses today's target fires confetti plus a flexing smoothie cup ("Goal smashed!"), once per day; hitting the full goal fires it too. Separately, when today's total reaches the dynamic daily pace target (remaining ÷ days left, never a fixed 200), show a "Crushed it" state on this tab for the rest of the day — never on a rest day.
 
 PROGRESS TAB:
 - Left in challenge, bar chart of today's sets per exercise, max-set-over-time graph, totals, daily average, current streak (days hitting target), best day, 7-day / weekly analytics (this week vs last week where data exists).
@@ -541,7 +548,7 @@ EXERCISES TAB:
 - "+ New exercise": I type a name and it immediately becomes tracked with its own daily total, all-time total, and max set. Custom exercises get an optional daily target.
 
 REMINDERS TAB (implement as in-app state and, where your platform supports scheduled reminders/notifications, wire them to the same logic; if it cannot schedule, say so plainly and add a next-check-in countdown instead):
-- Check-in rhythm card at the top of this tab and on the Today tab: a slider from every 5 to 120 minutes (starts at 20), one-tap modes (Catch-up 10 / Normal 20 / Focused 45 / Deep work 60), a live preview of check-ins left and the resulting suggested set size while dragging, and instant re-spread of every suggestion when saved. Check-ins inside the daily window follow the current rhythm and ask "how many did you do?" with the same slider. Learn my habits: store each saved rhythm tagged weekday/weekend and morning/afternoon/evening; when one bucket has the same value saved 3+ times, suggest it in the card with a one-tap Use button and show the learned patterns list.
+- Check-in rhythm card at the top of this tab and on the Today tab: a slider from every 5 to 120 minutes (starts at 20), one-tap modes (Catch-up 10 / Normal 20 / Focused 45 / Deep work 60), a live preview of check-ins left and the resulting suggested set size while dragging, and instant re-spread of every suggestion when saved. Check-ins inside the daily window follow the current rhythm and ask "how many did you do?" with the same dial. Learn my habits: store each saved rhythm tagged weekday/weekend and morning/afternoon/evening; when one bucket has the same value saved 3+ times, suggest it in the card with a one-tap Use button and show the learned patterns list.
 - Snooze with a slider for ANY duration (30 minutes to 7 days); reminders pause and resume automatically. Snoozing feeds the pacing math.
 - One-tap mute for rest of day AND mute for rest of week.
 - Dot indicator on the Reminders tab icon while any snooze/mute pause is active, plus clear pause state text ("Snoozed until…", "Muted for today") with one-tap cancel.
@@ -557,14 +564,18 @@ DESIGN:
 ACCEPTANCE CHECKLIST — after building, verify and report each one:
 [ ] App opens on Log tab; bottom bar has exactly five tabs (Today, Log, Progress, Exercises, Reminders)
 [ ] Floating Home button is visible above the tab bar on every tab and jumps to Today
-[ ] Giant number + oversized slider + quick chips (incl. ★ suggestion chip) + huge LOG button log without any typing
+[ ] Giant number + rotary thumb dial (starts at last set, ±1 per click, clamped 1–100, center hub logs) + quick chips (incl. ★ suggestion chip) + huge full-height LOG button log without any typing
 [ ] "Copy last set" logs the previous set for that exercise in one tap
 [ ] Double-tap on the giant number and on the log card (off controls) logs exactly one set per gesture
 [ ] Quick-log settings are behind the cog (closed by default); hold-to-log fills a ring; a drag scrolls instead of logging; the 10s lockout counts down on the number while LOG still works; the burst appears at the tap point
 [ ] Rhythm card on Today and top of Reminders: slider 5 to 120, mode chips, live preview, saving re-spreads suggestions; a value saved 3+ times in one bucket is suggested back
 [ ] Rest day toggle and weekly picker work; pace uses work days when a rest plan exists; a rest day shows target 0, stays quiet, and does not break the streak
 [ ] Crossing the daily target fires the confetti and smoothie celebration once; a Replay button appears on Today
-[ ] Missed sets log as separate entries without changing max set; Split halves an entry on the same date; Recent sets starts collapsed; exercises swipe with favorites first
+[ ] Reaching the dynamic daily pace target shows the "Crushed it" state on Today (never a fixed 200, never on a rest day)
+[ ] An undo bar shows for ~6 seconds after a log and Undo removes exactly that set
+[ ] Per-exercise colors: push-ups lime, squats orange, sit-ups cyan; new exercises take the next palette color (recycling after six); the "Now logging" banner, dial, LOG button, and rail take the active color; the picker has 6 swatches plus custom
+[ ] Nose Mode tap pad counts up from 0 and logs through the normal path; Voice Mode counts spoken reps only while its panel is open; Camera Coach counts camera-motion reps with no external pose runtime
+[ ] Missed sets log as separate entries without changing max set; Split halves an entry on the same date; Recent sets starts collapsed; exercises sit in a right-rail list with steppers, favorites first
 [ ] Headline numbers update correctly after logging a set of 22
 [ ] Daily target recalculates via ceil((goal − done) ÷ days remaining incl. today), not a fixed 200
 [ ] A custom exercise can be added and logged; its Exercises-tab Log button lands on Log with it selected
@@ -630,7 +641,7 @@ Join Muse: https://muse.ai/join — redeem code A6W679 in Settings
 within 48 hours of joining.
 Tip jar (optional): https://ko-fi.com/tenthousandthings
 
-PROMPT.md in this repo is the CANONICAL build spec (v3, self-contained,
+PROMPT.md in this repo is the CANONICAL build spec (v4, self-contained,
 every link inside it). If any instructions conflict, PROMPT.md wins.
 
 ## Files in this repo
@@ -666,8 +677,10 @@ It needs no link, file, or demo to work — it says so at the top.
 
 ## What's inside
 Opens on Log · five tabs (Today, Log, Progress, Exercises, Reminders)
-· floating Home button · giant rep number + oversized slider +
-quick chips incl. ★ suggestion + huge LOG button · Copy last set ·
+· floating Home button · giant rep number + rotary thumb dial (hub logs) +
+quick chips incl. ★ suggestion + huge full-height LOG button · Copy last set · undo bar ·
+per-exercise colors · "Crushed it" pace state · hands-free counting
+(Nose Mode, Voice Mode, Camera Coach) ·
 double-tap or hold to log (settings behind a cog) · check-in rhythm
 you set, every 5 to 120 min, with learned patterns · rest days with
 work-day pace · goal celebration (confetti + smoothie cup) ·
