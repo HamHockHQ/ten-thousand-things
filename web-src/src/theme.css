@@ -1,0 +1,378 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --text-4xl: 36px;
+  --text-4xl--line-height: 40px;
+  --text-5xl: 48px;
+  --text-5xl--line-height: 52px;
+  --font-condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+
+:root {
+  color-scheme: light dark;
+  --bg: #121417;
+  --surface: #1c1f22;
+  --surface2: #26292d;
+  --text: #f4f4ef;
+  --dim: #8a8f85;
+  --border: #33373b;
+  --accent: #b8e62e;
+  --accent-text: #121417;
+  --warn: #ff6b35;
+  --radius: 14px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #eef0e6;
+    --surface: #ffffff;
+    --surface2: #f1f3e8;
+    --text: #171a12;
+    --dim: #62685c;
+    --border: #d8dcc8;
+    --accent: #6d9c00;
+    --accent-text: #ffffff;
+    --warn: #d94f04;
+  }
+}
+
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+  body { background: var(--bg); color: var(--text); }
+  /* Tactile feel: manipulation removes the double-tap zoom delay so taps
+     (including the double-tap-to-log gesture) register instantly, and no
+     gray tap flash covers the press feedback. */
+  button, [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.font-condensed { font-family: var(--font-condensed); }
+
+/* Gesture-owned surfaces: the big rep number and the whole log card belong
+   to the app's tap / double-tap / hold gestures. Suppress text selection
+   and the iOS long-press copy/paste callout so a double-tap can never
+   highlight the number (or the "+" stepper) instead of logging. */
+.gesture-card {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+/* Single-row exercise switcher: swipe / drag-scroll horizontally, no
+   vertical stacking, no visible scrollbar. */
+.chip-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+/* Exercise rail (Log card, right side): vertical stack that scrolls
+   when the exercise list outgrows it, no visible scrollbar — same
+   treatment as the chip rows. */
+.rail-scroll {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Compact variant of the big slider for the Log card: same fat thumb,
+   shorter travel box, so the LOG button stays in the first viewport. */
+.big-range-compact {
+  height: 44px;
+}
+
+/* Gear dials (Concept C): each gear owns its drag gesture (spin with
+   momentum, snap on release). Rotor and labels share one fast, naturally
+   decelerating snap transition (260ms) so the labels stay upright while
+   the gear turns; during a drag both transitions are disabled inline so
+   the gear tracks the finger 1:1. The gear being turned lifts toward the
+   user (scale + drop shadow, set inline) and casts a soft shadow on the
+   resting gear; on release the squash-and-spring settle (.gear-settle)
+   locks it back into the mesh. */
+.gear-dial {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  cursor: grab;
+}
+.gear-dial:active {
+  cursor: grabbing;
+}
+.gear-rotor {
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.gear-label {
+  transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.gear-settle {
+  animation: gear-settle 0.48s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+@keyframes gear-settle {
+  0% { transform: scale(1.07); }
+  40% { transform: scale(0.96); }
+  65% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.gear-cast-shadow {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 68%);
+  filter: blur(5px);
+  border-radius: 9999px;
+}
+
+.gesture-number {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* manipulation (not none): a moving finger must be able to scroll the
+     page starting from the number. Gesture arbitration lives in the
+     handlers — movement past ~10px cancels tap/hold detection, and the
+     browser's pointercancel kills an in-progress hold when a scroll
+     takes over. Only a stationary finger double-taps or holds to log. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Oversized, thumb-friendly range slider for the Log tab: a fat track and a
+   44px thumb so the rep count can be set with a quick swipe, mid-workout. */
+.big-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 56px;
+  background: transparent;
+  cursor: pointer;
+}
+.big-range::-webkit-slider-runnable-track {
+  height: 16px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 32%, var(--border));
+}
+.big-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  margin-top: -14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.big-range::-moz-range-track {
+  height: 16px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--accent) 32%, var(--border));
+}
+.big-range::-moz-range-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* --- Tactile tap feedback -------------------------------------------------
+   A burst is positioned at the exact pointer coordinates of a tap on the
+   Log card: an expanding ring, plus a floating "+N logged ✓" pill when the
+   double-tap actually logged the set. The first tap of the pair gets the
+   ring and a small "tap again to log" hint. */
+.tap-burst-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 9999px;
+  border: 3px solid var(--ex-accent, var(--accent));
+  animation: tap-ring 1.15s ease-out forwards;
+}
+.tap-burst-ring-logged {
+  background: color-mix(in srgb, var(--ex-accent, var(--accent)) 28%, transparent);
+  animation-duration: 1.35s;
+}
+@keyframes tap-ring {
+  0% { transform: scale(0.25); opacity: 0.95; }
+  55% { opacity: 0.85; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.tap-burst-label {
+  position: absolute;
+  left: 0;
+  top: -66px;
+  white-space: nowrap;
+  background: var(--ex-accent, var(--accent));
+  color: var(--ex-on, var(--accent-text));
+  font-weight: 700;
+  font-size: 17px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  animation: tap-label 2.4s ease-out forwards;
+}
+.tap-burst-hint {
+  position: absolute;
+  left: 0;
+  top: -52px;
+  white-space: nowrap;
+  background: var(--surface2);
+  color: var(--text);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  animation: tap-label 2s ease-out forwards;
+}
+@keyframes tap-label {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.8); }
+  10% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  18% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  72% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -30px) scale(1); }
+}
+/* The ONE cooldown status pill: a single in-flow element under the big
+   number whose text ticks down in place. All cooldown feedback lives
+   here — tap-point bursts are never used for cooldown, so nothing can
+   stack or garble around the number. */
+.cooldown-pill {
+  display: inline-block;
+  margin-top: 2px;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  /* No nowrap: the pill lives in the narrow number column, so its text
+     wraps inside the pill instead of overflowing the screen. */
+  max-width: 250px;
+  text-align: center;
+  line-height: 1.35;
+}
+.hold-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.45);
+}
+.hold-indicator-inner {
+  width: 62px;
+  height: 62px;
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.1;
+}
+.number-pop {
+  animation: number-pop 0.35s ease-out;
+}
+@keyframes number-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.13); }
+  100% { transform: scale(1); }
+}
+
+/* --- Goal celebration ---------------------------------------------------- */
+.confetti-piece {
+  position: absolute;
+  top: -3%;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes confetti-fall {
+  to { transform: translateY(108vh) rotate(680deg); }
+}
+.celebration-pop {
+  animation: celebration-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes celebration-pop {
+  from { transform: scale(0.7) translateY(24px); opacity: 0; }
+  to { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* --- Demo tour spotlight ---------------------------------------------------
+   The ring is positioned (fixed) over the exact element a tour step
+   describes; the giant box-shadow dims everything else so the feature
+   itself is what the user looks at. The caption sits attached beside it. */
+.tour-spotlight {
+  border: 3px solid var(--warn);
+  border-radius: 20px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+}
+.tour-caption {
+  animation: celebration-pop 0.3s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+/* Chart carousel: same hidden-scrollbar treatment as the chip rows. */
+.chart-carousel {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.chart-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gear-rotor, .gear-label { transition: none; }
+  .gear-settle { animation: none; }
+  .confetti-piece { display: none; }
+  .celebration-pop, .number-pop, .tap-burst-ring, .tap-burst-label, .tap-burst-hint, .tour-caption {
+    animation: none;
+  }
+  .tap-burst-label, .tap-burst-hint { opacity: 1; transform: translate(-50%, 0); }
+}

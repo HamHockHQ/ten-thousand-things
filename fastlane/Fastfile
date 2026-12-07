@@ -1,0 +1,57 @@
+# Ten Thousand Things - fastlane lanes
+#
+# Signing strategy: fastlane match (readonly in CI) keeps the distribution
+# certificate and provisioning profile in a private git repo, so no Mac is
+# ever needed locally. The build runs on a GitHub Actions macOS runner and
+# uploads to TestFlight with an App Store Connect API key.
+#
+# Required environment (GitHub Actions secrets, see README-IOS.md):
+#   ASC_KEY_ID                  App Store Connect API key ID
+#   ASC_ISSUER_ID               App Store Connect API key issuer ID
+#   ASC_KEY_CONTENT_BASE64      base64-encoded .p8 API key file
+#   MATCH_GIT_URL               private repo URL holding match certificates
+#   MATCH_GIT_BASIC_AUTHORIZATION  base64 "user:token" for the match repo (CI only)
+#   MATCH_PASSWORD              passphrase encrypting the match repo contents
+#
+# No real secret values belong in this file or anywhere in this repo.
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Build and upload a new beta build to TestFlight"
+  lane :beta do
+    setup_ci # creates a temporary keychain on the CI runner
+
+    # Decode the App Store Connect API key provided via secrets.
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_CONTENT_BASE64"),
+      is_key_content_base64: true
+    )
+
+    # Fetch (never create, in CI) the signing certificate and profile.
+    match(
+      type: "appstore",
+      readonly: true,
+      git_url: ENV.fetch("MATCH_GIT_URL"),
+      git_basic_authorization: ENV["MATCH_GIT_BASIC_AUTHORIZATION"]
+    )
+
+    # Keep build numbers monotonic without a Mac: use the Actions run number.
+    increment_build_number(
+      xcodeproj: "ios/App/App.xcodeproj",
+      build_number: ENV.fetch("GITHUB_RUN_NUMBER", "1")
+    )
+
+    build_app(
+      workspace: "ios/App/App.xcworkspace",
+      scheme: "App",
+      export_method: "app-store"
+    )
+
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

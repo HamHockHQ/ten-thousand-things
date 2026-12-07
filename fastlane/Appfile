@@ -1,0 +1,10 @@
+# Placeholder values only. Real values are set after Matt completes
+# Apple Developer Program enrollment (see README-IOS.md).
+# The bundle ID below was confirmed by Matt on 2026-12-06 (personal
+# domain, individual enrollment — not Phixi). It becomes permanent once
+# the App Store Connect app record exists.
+
+app_identifier("io.curiouser.tenthousandthings") # confirmed bundle ID
+# apple_id("matt@example.com")                  # Matt's Apple ID email (do not commit the real one)
+team_id("REPLACE_WITH_TEAM_ID")                 # 10-character Team ID from the developer account
+itc_team_id("REPLACE_WITH_ITC_TEAM_ID")         # App Store Connect team ID, if different
