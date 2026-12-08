@@ -76,13 +76,29 @@ export interface NoseModeSettings {
   speakEvery10: boolean;
   targetReps: number; // 0 = off, else 10 / 20 / 30
   restSeconds: number; // post-log rest countdown: 30 / 60 / 90 / 120
+  // Set once a too-fast tap has been rejected: from then on the
+  // overlay shows its quick "Decrease time lock" button.
+  showQuickUnlock: boolean;
+  // Epoch ms of the last safety/how-to acknowledgement, or null if
+  // the user has never acknowledged it. The modal re-appears when
+  // this is null or more than 30 days old.
+  safetyAckAt: number | null;
+  // True once the v2 defaults have been applied to this store. The
+  // original 1.0s default lock proved too strict for a normal
+  // push-up cadence, so existing stores are relaxed to 0.5s exactly
+  // once (see getNoseModeSettings); fresh stores are born with this
+  // set (see emptyStore).
+  defaultsV2: boolean;
 }
 const DEFAULT_NOSE_MODE: NoseModeSettings = {
-  minIntervalSec: 1.0,
+  minIntervalSec: 0.5,
   sound: true,
   speakEvery10: false,
   targetReps: 0,
   restSeconds: 60,
+  showQuickUnlock: false,
+  safetyAckAt: null,
+  defaultsV2: false,
 };
 interface MuteRow {
   mode: string | null;
@@ -127,7 +143,9 @@ function emptyStore(): Store {
     goals: [],
     exercises: [],
     settings: null,
-    noseMode: { ...DEFAULT_NOSE_MODE },
+    // Fresh stores are born on the v2 defaults (0.5s lock), so the
+    // one-time migration in getNoseModeSettings skips them.
+    noseMode: { ...DEFAULT_NOSE_MODE, defaultsV2: true },
     mute: null,
     restDays: [],
     intervalHistory: [],
@@ -1373,7 +1391,19 @@ export const localActions = {
   },
 
   async getNoseModeSettings(_args: Record<string, never>): Promise<NoseModeSettings> {
-    return withStore((s) => ({ ...DEFAULT_NOSE_MODE, ...s.noseMode }));
+    return withStore((s) => {
+      const merged: NoseModeSettings = { ...DEFAULT_NOSE_MODE, ...s.noseMode };
+      if (!merged.defaultsV2) {
+        // One-time migration: stores created under the original 1.0s
+        // default get relaxed to the 0.5s v2 default exactly once.
+        // After this the flag is set and the user's own setting —
+        // whatever they pick — sticks.
+        merged.minIntervalSec = 0.5;
+        merged.defaultsV2 = true;
+        s.noseMode = merged;
+      }
+      return { ...merged };
+    });
   },
 
   async setNoseModeSettings(
@@ -1394,6 +1424,18 @@ export const localActions = {
       if (typeof args.restSeconds === "number") {
         next.restSeconds = [30, 60, 90, 120].includes(args.restSeconds) ? args.restSeconds : 60;
       }
+      if (typeof args.showQuickUnlock === "boolean") next.showQuickUnlock = args.showQuickUnlock;
+      if (args.safetyAckAt === null) {
+        next.safetyAckAt = null;
+      } else if (
+        typeof args.safetyAckAt === "number" &&
+        Number.isFinite(args.safetyAckAt) &&
+        args.safetyAckAt >= 0
+      ) {
+        next.safetyAckAt = Math.floor(args.safetyAckAt);
+      }
+      // defaultsV2 is deliberately not settable here: it is managed
+      // only by the one-time migration in getNoseModeSettings.
       s.noseMode = next;
       return { ok: true as const, settings: { ...next } };
     });

@@ -32,6 +32,7 @@ export function NoseModeOverlay({
   onSettingsChange,
   onLog,
   onClose,
+  onOpenSafety,
 }: {
   exerciseName: string;
   accent: string;
@@ -40,12 +41,14 @@ export function NoseModeOverlay({
   onSettingsChange: (patch: Partial<NoseModeSettings>) => void;
   onLog: (reps: number) => void;
   onClose: () => void;
+  onOpenSafety: () => void;
 }) {
   const [phase, setPhase] = useState<"count" | "rest">("count");
   const [count, setCount] = useState(0);
   const [showSettings, setShowSettings] = useState(false);
   const [rejectFlash, setRejectFlash] = useState(false);
   const [partyFlash, setPartyFlash] = useState(false);
+  const [lockFlash, setLockFlash] = useState<number | null>(null);
   const [now, setNow] = useState(() => performance.now());
 
   const countRef = useRef(0);
@@ -210,12 +213,31 @@ export function NoseModeOverlay({
       }
     } else {
       // Too fast: reject WITHOUT touching lastTapAtRef — the cooldown
-      // still ends when the last counted rep says it should.
+      // still ends when the last counted rep says it should. The
+      // first rejection also reveals the quick "Decrease time lock"
+      // button, which then stays (persisted in the settings).
+      if (!settingsRef.current.showQuickUnlock) {
+        onSettingsChange({ showQuickUnlock: true });
+      }
       buzzReject();
       vibrate([35, 40, 35]);
       setRejectFlash(true);
       window.setTimeout(() => setRejectFlash(false), 260);
     }
+  };
+
+  // Quick escape hatch when the lock feels too strict mid-set: each
+  // press shaves 0.15s off the minimum interval (0.05 steps, floored
+  // at the slider's 0.25s minimum) and persists it.
+  const atMinLock = settings.minIntervalSec <= 0.25 + 1e-9;
+  const decreaseLock = () => {
+    const cur = settingsRef.current.minIntervalSec;
+    const next = Math.round(Math.max(0.25, cur - 0.15) * 100) / 100;
+    if (next >= cur) return;
+    onSettingsChange({ minIntervalSec: next });
+    setLockFlash(next);
+    window.setTimeout(() => setLockFlash(null), 1400);
+    tone(500, 60, "sine", 0.12);
   };
 
   const resetSet = () => {
@@ -285,6 +307,41 @@ export function NoseModeOverlay({
           }}
         />
       </div>
+
+      {/* Quick unlock: revealed by the first too-fast rejection, then
+          stays (persisted). Pinned to the right edge; a control zone,
+          so pressing it never counts as a rep. */}
+      {phase === "count" && settings.showQuickUnlock && (
+        <div
+          data-nose-control
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute right-2 top-1/2 z-10 -translate-y-1/2"
+        >
+          <button
+            type="button"
+            aria-label={
+              atMinLock
+                ? "Time lock is at its minimum"
+                : `Decrease time lock — currently ${settings.minIntervalSec.toFixed(2)} seconds`
+            }
+            onClick={decreaseLock}
+            disabled={atMinLock}
+            className={`flex w-[92px] flex-col items-center gap-0.5 rounded-2xl px-2 py-3 text-center transition-transform duration-100 active:scale-95 disabled:opacity-60 ${atMinLock ? "" : "nose-unlock-btn"}`}
+            style={{ background: on, color: accent }}
+          >
+            <span className="font-condensed text-sm font-bold uppercase leading-tight tracking-wide">
+              Decrease time lock
+            </span>
+            <span className="text-[11px] font-bold uppercase tracking-wider opacity-80">
+              {atMinLock
+                ? "Minimum reached"
+                : lockFlash !== null
+                  ? `Now ${lockFlash.toFixed(2)}s`
+                  : `${settings.minIntervalSec.toFixed(2)}s lock`}
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Top edge: identity + pace (left), sound/settings (right) */}
       <div
@@ -395,7 +452,17 @@ export function NoseModeOverlay({
                   : { background: "rgba(0,0,0,0.25)" }
               }
             >
-              🗣 Speak every 10
+              🗣 Speak count every 10
+            </button>
+          </div>
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={onOpenSafety}
+              className="rounded-full px-3 py-1 text-sm font-bold"
+              style={{ background: "rgba(0,0,0,0.25)" }}
+            >
+              🛟 Safety &amp; how-to
             </button>
           </div>
         </div>

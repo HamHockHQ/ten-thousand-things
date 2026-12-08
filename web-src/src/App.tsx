@@ -4,6 +4,7 @@ import { SafeAreaTopScrim } from "./sdk-shim";
 import { FIELDS } from "./fields";
 import { api, type ApiResponse } from "./api";
 import { NoseModeOverlay } from "./NoseMode";
+import { NoseSafetyModal } from "./NoseSafetyModal";
 import type { NoseModeSettings } from "./local-actions";
 
 // Form inputs take their limits (min/max/maxLength) from the action
@@ -2587,6 +2588,27 @@ export function App() {
   // store (persisted across opens); the overlay logs through the
   // same doLogSet path as every other control.
   const [noseOpen, setNoseOpen] = useState(false);
+  // Safety/how-to modal: gates entry into Nose Mode when the user
+  // has never acknowledged it or the ack is over 30 days old. It can
+  // also be reopened from the pad's settings panel, in which case
+  // closing/acking just returns to the pad.
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [safetyFromOverlay, setSafetyFromOverlay] = useState(false);
+  const NOSE_SAFETY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+  const openNoseMode = () => {
+    const ackAt = noseSettingsQ.data?.safetyAckAt ?? null;
+    if (ackAt === null || Date.now() - ackAt > NOSE_SAFETY_TTL_MS) {
+      setSafetyFromOverlay(false);
+      setSafetyOpen(true);
+    } else {
+      setNoseOpen(true);
+    }
+  };
+  const ackSafety = () => {
+    setNoseSettingsM.mutate({ safetyAckAt: Date.now() });
+    setSafetyOpen(false);
+    if (!safetyFromOverlay) setNoseOpen(true);
+  };
   const noseSettingsQ = useQuery({
     queryKey: ["nose-mode-settings"],
     queryFn: () => api.getNoseModeSettings({}),
@@ -4023,7 +4045,7 @@ export function App() {
             }}
             copyDisabled={!lastForSelected || logSet.isPending || !selected}
             selectedName={selected?.name ?? ""}
-            onNoseMode={() => setNoseOpen(true)}
+            onNoseMode={openNoseMode}
             onGestureDown={(x, y) => {
               pointerStart.current = { x, y };
               pointerMoved.current = false;
@@ -5555,6 +5577,21 @@ export function App() {
           onSettingsChange={(patch) => setNoseSettingsM.mutate(patch)}
           onLog={(reps) => doLogSet({ reps, exercise: selected.slug })}
           onClose={() => setNoseOpen(false)}
+          onOpenSafety={() => {
+            setSafetyFromOverlay(true);
+            setSafetyOpen(true);
+          }}
+        />
+      )}
+
+      {/* NOSE SAFETY — gates the pad when the ack is missing/stale
+          (see openNoseMode), or reviews on demand from the pad. */}
+      {safetyOpen && selected && (
+        <NoseSafetyModal
+          accent={exerciseTheme(selected).accent}
+          on={exerciseTheme(selected).on}
+          onAck={ackSafety}
+          onClose={() => setSafetyOpen(false)}
         />
       )}
 
