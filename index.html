@@ -80,10 +80,10 @@ h3{font-size:1.45rem;font-weight:600}
 .demo-top .t{font-family:var(--font-display);font-size:1.5rem;text-transform:uppercase;letter-spacing:.02em}
 .demo-top .live{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;background:var(--volt);color:var(--volt-ink);padding:4px 10px;border-radius:999px;font-weight:600}
 .demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
-.demo-col{padding:24px}
+.demo-col{padding:24px;min-width:0}
 .demo-col + .demo-col{border-left:1px solid var(--line)}
-.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
-.big3 .b{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.big3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.big3 .b{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
 .big3 .n{font-family:var(--font-display);font-size:2.3rem;font-weight:700;line-height:1}
 .big3 .l{font-size:.82rem;color:var(--ink2);margin-top:3px;line-height:1.3}
 .big3 .b.accent{background:var(--volt-dim);border-color:var(--volt)}
@@ -213,6 +213,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
   .steps{grid-template-columns:1fr}
   .big3{grid-template-columns:1fr 1fr 1fr}
   .big3 .n{font-size:1.7rem}
+  .demo-col{padding:16px}
+  .big3{gap:8px}
+  .big3 .b{padding:10px 8px}
+  .big3 .n{font-size:1.45rem}
   .panel{border-radius:0 0 16px 16px;padding:20px}
   .tabs button{border-radius:12px;border-bottom:2px solid var(--ink);flex:1}
   .sec{padding:44px 0 8px}
