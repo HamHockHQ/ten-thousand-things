@@ -50,15 +50,23 @@ export function NoseModeOverlay({
   const [partyFlash, setPartyFlash] = useState(false);
   const [lockFlash, setLockFlash] = useState<number | null>(null);
   const [now, setNow] = useState(() => performance.now());
+  const [bumpFlash, setBumpFlash] = useState(false);
+  const [bumpSpike, setBumpSpike] = useState(0);
+  const [bumpNote, setBumpNote] = useState<string | null>(null);
 
   const countRef = useRef(0);
-  const lastTapAtRef = useRef(0); // performance.now() of last COUNTED tap; 0 = none yet
+  const lastTapAtRef = useRef(0); // performance.now() of last COUNTED rep (tap or bump); 0 = none yet
   const sessionStartRef = useRef(0); // first counted tap of this set
   const celebratedRef = useRef(0); // count value the target celebration last fired for
   const restEndsAtRef = useRef(0);
   const restBeepedRef = useRef(false);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  // Bump detector state: EMA baseline of |acceleration| in g (null =
+  // unseeded), the armed flag, and whether motion access is granted.
+  const bumpBaselineRef = useRef<number | null>(null);
+  const bumpArmedRef = useRef(true);
+  const bumpGrantedRef = useRef(false);
 
   // ----- audio (WebAudio, created lazily on first tap — a user gesture) -----
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -176,6 +184,12 @@ export function NoseModeOverlay({
   }, []);
 
   const intervalMs = settings.minIntervalSec * 1000;
+  const countVerb =
+    settings.noseInputMode === "bump"
+      ? "Bump"
+      : settings.noseInputMode === "both"
+        ? "Tap or bump"
+        : "Tap";
   const sinceTap = lastTapAtRef.current === 0 ? Infinity : now - lastTapAtRef.current;
   const ready = phase === "count" && sinceTap >= intervalMs;
   const cooldownFrac = Math.min(1, sinceTap / intervalMs);
@@ -186,31 +200,49 @@ export function NoseModeOverlay({
   const restLeftSec =
     phase === "rest" ? Math.max(0, Math.ceil((restEndsAtRef.current - now) / 1000)) : 0;
 
+  // The ONE counting path, shared by pad taps and accelerometer
+  // bumps (beeps, milestones, target celebration). Callers check the
+  // shared lock first: lastTapAtRef anchors it, so a tap and a bump
+  // can never double-count each other inside the lock window.
+  const registerRep = (source: "touch" | "bump") => {
+    const t = performance.now();
+    const n = countRef.current + 1;
+    countRef.current = n;
+    setCount(n);
+    lastTapAtRef.current = t;
+    if (sessionStartRef.current === 0) sessionStartRef.current = t;
+    beepRep(n);
+    vibrate(12);
+    if (n % 10 === 0) {
+      chime10();
+      if (settingsRef.current.speakEvery10) speak(String(n));
+    }
+    const target = settingsRef.current.targetReps;
+    if (target > 0 && n === target && celebratedRef.current !== n) {
+      celebratedRef.current = n;
+      chimeTarget();
+      vibrate([50, 60, 50, 60, 140]);
+      setPartyFlash(true);
+      window.setTimeout(() => setPartyFlash(false), 1900);
+    }
+    if (source === "bump") {
+      // Distinct amber flash, so a bump count reads differently from a tap.
+      setBumpFlash(true);
+      window.setTimeout(() => setBumpFlash(false), 350);
+    }
+  };
+
   const handlePadPointerDown = (e: ReactPointerEvent) => {
     if (phase !== "count") return;
     // Control zones (buttons, slider, chips) never count as reps.
     if ((e.target as HTMLElement).closest("[data-nose-control]")) return;
+    if (settingsRef.current.noseInputMode === "bump") return; // Bump-only: pad taps don't count
     const t = performance.now();
-    if (lastTapAtRef.current === 0 || t - lastTapAtRef.current >= intervalMs) {
-      const n = countRef.current + 1;
-      countRef.current = n;
-      setCount(n);
-      lastTapAtRef.current = t;
-      if (sessionStartRef.current === 0) sessionStartRef.current = t;
-      beepRep(n);
-      vibrate(12);
-      if (n % 10 === 0) {
-        chime10();
-        if (settingsRef.current.speakEvery10) speak(String(n));
-      }
-      const target = settingsRef.current.targetReps;
-      if (target > 0 && n === target && celebratedRef.current !== n) {
-        celebratedRef.current = n;
-        chimeTarget();
-        vibrate([50, 60, 50, 60, 140]);
-        setPartyFlash(true);
-        window.setTimeout(() => setPartyFlash(false), 1900);
-      }
+    if (
+      lastTapAtRef.current === 0 ||
+      t - lastTapAtRef.current >= settingsRef.current.minIntervalSec * 1000
+    ) {
+      registerRep("touch");
     } else {
       // Too fast: reject WITHOUT touching lastTapAtRef — the cooldown
       // still ends when the last counted rep says it should. The
@@ -224,6 +256,92 @@ export function NoseModeOverlay({
       setRejectFlash(true);
       window.setTimeout(() => setRejectFlash(false), 260);
     }
+  };
+
+  // ----- bump counting (accelerometer input) -----
+  // The phone rests on the floor (a folded shirt gives it a little
+  // cushion) and a chest bump jostles it. Detection follows the
+  // standard accelerometer rep-counting pattern: vector magnitude
+  // against a slow-EMA baseline, a threshold crossing counts through
+  // the same path as a tap, and the refractory is the shared time
+  // lock. A crossing is consumed (disarm) whether or not it counts;
+  // the detector re-arms only once the spike settles below 40% of
+  // the threshold, so the jiggle after one bump can't retrigger.
+  const bumpThreshold = () => {
+    const s = Math.min(1, Math.max(0, settingsRef.current.noseBumpSensitivity));
+    return 1.5 * Math.pow(0.1, s); // 1.5g (least) .. 0.15g (most), geometric steps
+  };
+  // The single window listener always calls the latest closure.
+  const motionTickRef = useRef<
+    (a: { x: number | null; y: number | null; z: number | null }) => void
+  >(() => {});
+  motionTickRef.current = (a) => {
+    if (phase !== "count") return;
+    if (settingsRef.current.noseInputMode === "touch") return;
+    if (a.x == null || a.y == null || a.z == null) return;
+    const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) / 9.80665;
+    if (bumpBaselineRef.current == null) bumpBaselineRef.current = mag;
+    bumpBaselineRef.current += (mag - bumpBaselineRef.current) * 0.02;
+    const spike = Math.max(0, mag - bumpBaselineRef.current);
+    setBumpSpike(spike);
+    const thr = bumpThreshold();
+    if (bumpArmedRef.current && spike >= thr) {
+      bumpArmedRef.current = false; // consume the crossing even if the lock blocks the count
+      const t = performance.now();
+      if (
+        lastTapAtRef.current === 0 ||
+        t - lastTapAtRef.current >= settingsRef.current.minIntervalSec * 1000
+      ) {
+        registerRep("bump");
+      }
+    }
+    if (spike < thr * 0.4) bumpArmedRef.current = true;
+  };
+  useEffect(() => {
+    const handler = (e: DeviceMotionEvent) => {
+      const a = e.accelerationIncludingGravity ?? e.acceleration;
+      if (a) motionTickRef.current(a);
+    };
+    window.addEventListener("devicemotion", handler);
+    return () => window.removeEventListener("devicemotion", handler);
+  }, []);
+
+  // Input selector. Switching to Bump/Both on iOS needs the motion
+  // permission, and the chip tap itself is the required gesture;
+  // denial reverts to Touch with a short note. Platforms without the
+  // API at all degrade silently to Touch.
+  const selectInputMode = async (m: "touch" | "bump" | "both") => {
+    if (m === "touch") {
+      setBumpNote(null);
+      onSettingsChange({ noseInputMode: "touch" });
+      return;
+    }
+    const DME = window.DeviceMotionEvent as unknown as
+      | { requestPermission?: () => Promise<string> }
+      | undefined;
+    if (!DME) {
+      onSettingsChange({ noseInputMode: "touch" });
+      return;
+    }
+    if (typeof DME.requestPermission === "function" && !bumpGrantedRef.current) {
+      // iOS resolves 'granted'/'denied'; Chrome's newer implementation
+      // resolves 'prompt' while still delivering motion events, so
+      // only an explicit 'denied' (or a thrown error) blocks Bump.
+      let res: string | null = null;
+      try {
+        res = await DME.requestPermission();
+      } catch {
+        res = "denied";
+      }
+      if (res === "denied") {
+        onSettingsChange({ noseInputMode: "touch" });
+        setBumpNote("Motion access was denied, so Nose Mode is staying on Touch.");
+        return;
+      }
+    }
+    bumpGrantedRef.current = true;
+    setBumpNote(null);
+    onSettingsChange({ noseInputMode: m });
   };
 
   // Quick escape hatch when the lock feels too strict mid-set: each
@@ -246,6 +364,9 @@ export function NoseModeOverlay({
     lastTapAtRef.current = 0;
     sessionStartRef.current = 0;
     celebratedRef.current = 0;
+    bumpBaselineRef.current = null; // bump detector re-seeds its rest level each set
+    bumpArmedRef.current = true;
+    setBumpSpike(0);
   };
 
   const undoRep = () => {
@@ -292,7 +413,11 @@ export function NoseModeOverlay({
         WebkitUserSelect: "none",
         cursor: "pointer",
         filter: ready || phase === "rest" ? "brightness(1)" : "brightness(0.82)",
-        boxShadow: rejectFlash ? "inset 0 0 0 8px rgba(220,38,38,0.95)" : undefined,
+        boxShadow: rejectFlash
+          ? "inset 0 0 0 8px rgba(220,38,38,0.95)"
+          : bumpFlash
+            ? "inset 0 0 0 8px rgba(255,179,64,0.95)"
+            : undefined,
         transition: "filter 120ms linear",
       }}
     >
@@ -386,6 +511,32 @@ export function NoseModeOverlay({
         </div>
       </div>
 
+      {/* Live bump meter: current spike against the firing threshold.
+          A control zone, so touching it never counts as a rep. */}
+      {settings.noseInputMode !== "touch" && (
+        <div data-nose-control className="mx-4 mt-1" aria-hidden>
+          <div className="relative h-2.5 overflow-hidden rounded-full bg-black/25">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${Math.min(100, (bumpSpike / 1.6) * 100)}%`,
+                background: "#ffb340",
+                opacity: 0.9,
+              }}
+            />
+            <div
+              className="absolute bottom-0 top-0 w-[3px] bg-white"
+              style={{
+                left: `${(1.5 * Math.pow(0.1, Math.min(1, Math.max(0, settings.noseBumpSensitivity)))) / 1.6 * 100}%`,
+              }}
+            />
+          </div>
+          <p className="mt-0.5 text-[11px] font-bold uppercase tracking-widest opacity-80">
+            Bump meter
+          </p>
+        </div>
+      )}
+
       {/* Settings strip (edge panel; controls never count as reps) */}
       {showSettings && (
         <div
@@ -406,6 +557,53 @@ export function NoseModeOverlay({
             onChange={(e) => onSettingsChange({ minIntervalSec: parseFloat(e.target.value) })}
             className="mt-1 w-full"
           />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-widest">Input:</span>
+            {(["touch", "bump", "both"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={settings.noseInputMode === m}
+                onClick={() => void selectInputMode(m)}
+                className="rounded-full px-3 py-1 text-sm font-bold capitalize"
+                style={
+                  settings.noseInputMode === m
+                    ? { background: on, color: accent }
+                    : { background: "rgba(0,0,0,0.25)" }
+                }
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          {settings.noseInputMode !== "touch" && (
+            <>
+              <label
+                className="mt-2 block text-xs font-bold uppercase tracking-widest"
+                htmlFor="nose-bump-sens"
+              >
+                Bump sensitivity · fires at{" "}
+                {(
+                  1.5 *
+                  Math.pow(0.1, Math.min(1, Math.max(0, settings.noseBumpSensitivity)))
+                ).toFixed(2)}
+                g
+              </label>
+              <input
+                id="nose-bump-sens"
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Math.round(settings.noseBumpSensitivity * 100)}
+                onChange={(e) =>
+                  onSettingsChange({ noseBumpSensitivity: parseInt(e.target.value, 10) / 100 })
+                }
+                className="mt-1 w-full"
+              />
+            </>
+          )}
+          {bumpNote && <p className="mt-2 text-sm font-semibold">⚠ {bumpNote}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-bold uppercase tracking-widest">Target:</span>
             {TARGET_OPTIONS.map((t) => (
@@ -488,12 +686,12 @@ export function NoseModeOverlay({
               : settings.targetReps > 0
                 ? `${count} / ${settings.targetReps} reps`
                 : ready
-                  ? "Tap to count"
+                  ? `${countVerb} to count`
                   : "Wait for it…"}
           </p>
           {settings.targetReps > 0 && !rejectFlash && (
             <p className="mt-0.5 text-sm font-semibold uppercase tracking-widest opacity-80">
-              {ready ? "Tap to count" : "Wait for it…"}
+              {ready ? `${countVerb} to count` : "Wait for it…"}
             </p>
           )}
         </div>

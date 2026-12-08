@@ -89,6 +89,14 @@ export interface NoseModeSettings {
   // once (see getNoseModeSettings); fresh stores are born with this
   // set (see emptyStore).
   defaultsV2: boolean;
+  // Counting input: pad taps only, accelerometer bumps only, or both.
+  // Bump counting lets the phone rest on the floor (a folded shirt
+  // gives it a little cushion) and counts when a chest bump jostles
+  // it, so no sensitive body part has to touch the screen.
+  noseInputMode: "touch" | "bump" | "both";
+  // Bump sensitivity, 0..1: higher fires on a smaller jostle. Mapped
+  // to a spike threshold of 1.5g (at 0) down to 0.15g (at 1).
+  noseBumpSensitivity: number;
 }
 const DEFAULT_NOSE_MODE: NoseModeSettings = {
   minIntervalSec: 0.5,
@@ -99,6 +107,8 @@ const DEFAULT_NOSE_MODE: NoseModeSettings = {
   showQuickUnlock: false,
   safetyAckAt: null,
   defaultsV2: false,
+  noseInputMode: "touch",
+  noseBumpSensitivity: 0.5,
 };
 interface MuteRow {
   mode: string | null;
@@ -1433,6 +1443,19 @@ export const localActions = {
         args.safetyAckAt >= 0
       ) {
         next.safetyAckAt = Math.floor(args.safetyAckAt);
+      }
+      if (
+        args.noseInputMode === "touch" ||
+        args.noseInputMode === "bump" ||
+        args.noseInputMode === "both"
+      ) {
+        next.noseInputMode = args.noseInputMode;
+      }
+      if (
+        typeof args.noseBumpSensitivity === "number" &&
+        Number.isFinite(args.noseBumpSensitivity)
+      ) {
+        next.noseBumpSensitivity = Math.min(1, Math.max(0, args.noseBumpSensitivity));
       }
       // defaultsV2 is deliberately not settable here: it is managed
       // only by the one-time migration in getNoseModeSettings.
