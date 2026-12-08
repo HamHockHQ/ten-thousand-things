@@ -125,20 +125,56 @@
     100%{opacity:0; margin-top:-26px;}}
 
 
-  /* ---------- Nose Mode ---------- */
+  /* ---------- Nose Mode (v2: full-screen takeover) ---------- */
   #noseModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
-  #nosePanel{display:none; margin-top:12px;}
-  #nosePanel.open{display:block;}
-  #nosePad{position:relative; width:100%; min-height:320px; border-radius:20px;
+  #nosePanel{display:none;}
+  #nosePanel.open{display:flex; position:fixed; inset:8px; z-index:95; margin:0;
+    background:var(--card); border:2px solid var(--accent); border-radius:20px;
+    flex-direction:column; padding:10px; gap:8px; overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);}
+  #noseCoolWrap{height:10px; border-radius:5px; background:var(--card2); overflow:hidden; flex:0 0 auto;}
+  #noseCoolFill{height:100%; width:100%; background:var(--accent2); border-radius:5px;}
+  #noseTopRow{display:flex; gap:8px; flex:0 0 auto;}
+  #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px;}
+  #nosePad{position:relative; flex:1 1 auto; min-height:0; border-radius:16px;
     background:var(--accent); color:#06280f; border:3px solid #0a2c14;
-    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
     touch-action:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
-    cursor:pointer; text-align:center; padding:20px;}
-  #nosePad:active{filter:brightness(1.07);}
+    cursor:pointer; text-align:center; padding:12px; transition:filter .12s, background .12s;}
+  #nosePad.cooling{filter:brightness(.68) saturate(.75);}
+  #nosePad.ready{animation:nosepulse 1.6s ease-in-out infinite;}
+  @keyframes nosepulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.09);}}
+  #nosePad.rejected{background:var(--danger); color:#fff; animation:none; filter:none;}
+  #nosePad.celebrate{animation:nosecel .5s ease-in-out 3;}
+  @keyframes nosecel{0%,100%{filter:brightness(1);}50%{filter:brightness(1.35); background:var(--accent2);}}
   #nosePad:focus-visible{outline:3px solid var(--accent2); outline-offset:3px;}
-  #noseCount{font-size:120px; line-height:1; font-weight:800;}
-  #nosePadLabel{font-size:20px; font-weight:700;}
-  #nosePadHint{font-size:14px; font-weight:600; opacity:.75;}
+  #noseCount{font-size:clamp(90px, 38vw, 330px); line-height:1; font-weight:800;}
+  #nosePadLabel{font-size:22px; font-weight:700;}
+  #nosePadHint{font-size:15px; font-weight:600; opacity:.8;}
+  #noseMeta{display:flex; gap:16px; font-size:17px; font-weight:700; min-height:22px;}
+  #noseTooFast{font-size:16px; font-weight:800; color:#fff; background:var(--danger);
+    border-radius:999px; padding:4px 14px; visibility:hidden;}
+  #noseTooFast.show{visibility:visible;}
+  .nosesettings{flex:0 0 auto; background:var(--card2); border:1px solid var(--line);
+    border-radius:12px; padding:8px 10px;}
+  .nosesettings label{font-size:14px; font-weight:600; display:flex; justify-content:space-between; gap:10px;}
+  .nosesettings input[type=range]{width:100%; height:32px; cursor:pointer;}
+  .noserow{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px;}
+  .noserow .lbl{font-size:13px; color:var(--muted); font-weight:600;}
+  .nosechips{display:flex; gap:6px;}
+  .nosechips .chip{min-height:40px; padding:6px 13px; font-size:15px;}
+  .nosechips .chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f; font-weight:700;}
+  #noseControls{display:flex; gap:8px; flex:0 0 auto;}
+  #noseControls .btn{margin:0; flex:1;}
+  #nosePanel #noseLogBtn{flex:0 0 auto; margin:0;}
+  #noseRestBanner{display:none; position:fixed; left:50%; transform:translateX(-50%);
+    bottom:170px; z-index:80; background:var(--card2); color:var(--ink);
+    border:2px solid var(--accent2); border-radius:999px; padding:8px 8px 8px 20px;
+    font-size:17px; font-weight:700; align-items:center; gap:12px;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);}
+  #noseRestBanner.show{display:flex;}
+  #noseRestSkip{border:none; background:var(--accent2); color:#3a2f14; font-weight:800;
+    border-radius:999px; padding:8px 16px; font-size:15px; cursor:pointer; min-height:40px;}
   /* ---------- Voice Mode ---------- */
   #voiceModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
   #voicePanel{display:none; margin-top:12px;}
@@ -325,17 +361,44 @@
       <p class="small muted center" id="gestureTip">Tip: double-tap or hold the big number to log instantly.</p>
       <button class="btn" id="noseModeBtn" aria-pressed="false" aria-expanded="false">👃 Nose Mode</button>
       <div id="nosePanel">
+        <div id="noseCoolWrap"><div id="noseCoolFill"></div></div>
+        <div id="noseTopRow">
+          <button class="btn" id="noseSoundBtn" aria-pressed="true">🔊 Sound on</button>
+          <button class="btn" id="noseSpeakBtn" aria-pressed="false">🗣 Speak 10s off</button>
+          <button class="btn" id="noseUndoBtn">↩ Undo</button>
+        </div>
         <div id="nosePad" role="button" tabindex="0" aria-label="Nose Mode tap target. Tap to count one rep.">
           <div id="noseCount" aria-live="polite">0</div>
           <div id="nosePadLabel">Tap with your nose to count</div>
-          <div id="nosePadHint">Counting <span id="noseExercise">push-ups</span> · counts up from 0</div>
+          <div id="nosePadHint">Counting <span id="noseExercise">push-ups</span> · tap to count</div>
+          <div id="noseMeta"><span id="noseProgress"></span><span id="nosePace"></span></div>
+          <div id="noseTooFast">Too fast!</div>
         </div>
-        <div class="btnrow">
+        <div class="nosesettings" id="noseSettings">
+          <label for="noseInterval">Minimum seconds between reps <span id="noseIntervalVal">1.00s</span></label>
+          <input type="range" id="noseInterval" min="0.25" max="3" step="0.05" value="1">
+          <div class="noserow"><span class="lbl">Target:</span>
+            <div class="nosechips" id="noseTargetChips">
+              <button class="chip" data-target="0" aria-pressed="true">Off</button>
+              <button class="chip" data-target="10" aria-pressed="false">10</button>
+              <button class="chip" data-target="20" aria-pressed="false">20</button>
+              <button class="chip" data-target="30" aria-pressed="false">30</button>
+            </div>
+          </div>
+          <div class="noserow"><span class="lbl">Rest after LOG:</span>
+            <div class="nosechips" id="noseRestChips">
+              <button class="chip" data-rest="30" aria-pressed="false">30s</button>
+              <button class="chip" data-rest="60" aria-pressed="true">60s</button>
+              <button class="chip" data-rest="90" aria-pressed="false">90s</button>
+              <button class="chip" data-rest="120" aria-pressed="false">120s</button>
+            </div>
+          </div>
+        </div>
+        <div id="noseControls">
           <button class="btn" id="noseResetBtn">Reset to 0</button>
-          <button class="btn" id="noseCancelBtn">Cancel</button>
+          <button class="btn danger" id="noseCancelBtn">Cancel</button>
         </div>
         <button class="btn primary" id="noseLogBtn">LOG 0 Push-ups</button>
-        <p class="small muted center">Done logs the counted reps as one set for the exercise selected above, through the same LOG flow as the big LOG button. Cancel throws the count away.</p>
       </div>
       <button class="btn" id="voiceModeBtn" aria-pressed="false" aria-expanded="false">🎤 Voice Mode</button>
       <div id="voicePanel">
@@ -517,6 +580,7 @@
 
 <button id="homeBtn" aria-label="Home">🏠 Home</button>
 <div class="toast" id="toast"></div>
+<div id="noseRestBanner"><span id="noseRestText">Rest: 60s</span><button id="noseRestSkip">Skip</button></div>
 
 <nav id="tabbar">
   <button data-tab="today"><span class="ico">🏠</span>Today</button>
@@ -581,7 +645,12 @@ function defaultData() {
       weeklyRestWeekday: null,                  // null, or 0 (Sun) .. 6 (Sat)
       gestureMode: 'both',
       celebratedDate: null,                     // last day the goal celebration fired
-      rhythmDismissKey: ''                      // dismissed rhythm suggestion key
+      rhythmDismissKey: '',                     // dismissed rhythm suggestion key
+      noseIntervalSec: 1.0,                     // Nose Mode v2: min seconds between counted taps
+      noseSound: true,                          // Nose Mode v2: WebAudio bleeps on/off
+      noseSpeak10: false,                       // Nose Mode v2: speak the count at every 10 reps
+      noseTarget: 0,                            // Nose Mode v2: rep target, 0 = off (else 10/20/30)
+      noseRestSec: 60                           // Nose Mode v2: rest countdown after LOG (30/60/90/120)
     },
     restDates: [],                              // individual rest days, 'YYYY-MM-DD'
     workDates: [],                              // one-off work days that override the weekly rest day
@@ -1026,12 +1095,89 @@ $('cogBtn').addEventListener('click', () => {
 });
 
 
-/* ---------------- Nose Mode (PHI-13) ----------------
-   A big tap target for counting reps hands-free (e.g. with your nose
-   while in push-up position). Every tap counts UP one rep from 0.
-   It is NOT a separate counter: Done calls the same logSet() the big
-   LOG button uses, for the currently selected exercise, so the set
-   lands in the same logs, totals, max-set, celebration and sync. */
+/* ---------------- Nose Mode (PHI-13, v2) ----------------
+   Full-screen hands-free counting (e.g. with your nose while in
+   push-up position). The open panel is a fixed overlay that takes
+   over the viewport; every counted tap counts UP one rep from 0.
+   Anti-double-log: a tap only counts if at least the configured
+   minimum interval (data.settings.noseIntervalSec) has passed since
+   the last COUNTED tap; faster taps are rejected and do not reset
+   the cooldown. It is NOT a separate counter: LOG calls the same
+   logSet() the big LOG button uses, for the currently selected
+   exercise, so the set lands in the same logs, totals, max-set,
+   celebration and sync. */
+let noseLastTap = 0;      // ts of the last COUNTED tap (cooldown anchor)
+let noseTapTimes = [];    // ts of counted taps this session (pace readout)
+let noseWakeLock = null;
+let noseRafId = null;
+let noseTooFastTimer = null;
+let noseRestInt = null;
+
+function noseIntervalMs() { return Math.round((+data.settings.noseIntervalSec || 1) * 1000); }
+
+/* --- tiny WebAudio bleeps, no assets; all guarded --- */
+let noseAudioCtx = null;
+function noseTone(freq, dur, type, vol, delay) {
+  if (!data.settings.noseSound) return;
+  try {
+    if (!noseAudioCtx) noseAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (noseAudioCtx.state === 'suspended') noseAudioCtx.resume();
+    const t0 = noseAudioCtx.currentTime + (delay || 0);
+    const o = noseAudioCtx.createOscillator(), g = noseAudioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol || 0.15, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(noseAudioCtx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) { /* audio unsupported: stay silent */ }
+}
+function noseChime(times) {
+  for (let i = 0; i < (times || 1); i++) {
+    noseTone(880, .12, 'sine', .16, i * .18);
+    noseTone(1318, .16, 'sine', .14, i * .18 + .02);
+  }
+}
+function noseSpeak(text) {
+  if (!data.settings.noseSpeak10) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.1;
+    speechSynthesis.speak(u);
+  } catch (e) { /* speech unsupported: ignore */ }
+}
+
+/* --- wake lock while the overlay is up, guarded --- */
+async function noseWake(on) {
+  try {
+    if (on && 'wakeLock' in navigator) {
+      noseWakeLock = await navigator.wakeLock.request('screen');
+    } else if (!on && noseWakeLock) {
+      await noseWakeLock.release();
+      noseWakeLock = null;
+    }
+  } catch (e) { noseWakeLock = null; }
+}
+
+/* --- cooldown bar + ready/dim pad state + live pace, via rAF --- */
+function nosePaceText() {
+  if (noseTapTimes.length < 2) return '';
+  const recent = noseTapTimes.slice(-10);
+  const span = recent[recent.length - 1] - recent[0];
+  if (span <= 0) return '';
+  return Math.round((recent.length - 1) * 60000 / span) + ' reps/min';
+}
+function noseCoolLoop() {
+  if (!noseMode) { noseRafId = null; return; }
+  const wait = noseIntervalMs();
+  const p = wait ? Math.min(1, (Date.now() - noseLastTap) / wait) : 1;
+  $('noseCoolFill').style.width = (p * 100) + '%';
+  const pad = $('nosePad');
+  pad.classList.toggle('ready', p >= 1 && !pad.classList.contains('rejected'));
+  pad.classList.toggle('cooling', p < 1);
+  $('nosePace').textContent = nosePaceText();
+  noseRafId = requestAnimationFrame(noseCoolLoop);
+}
+
 function renderNose() {
   const ex = data.exercises.find(e => e.slug === selectedExercise);
   $('nosePanel').classList.toggle('open', noseMode);
@@ -1042,32 +1188,157 @@ function renderNose() {
   $('noseExercise').textContent = ex ? ex.name.toLowerCase() : '';
   $('noseLogBtn').textContent = 'LOG ' + noseCount + ' ' + (ex ? ex.name : '');
   $('noseLogBtn').disabled = noseCount <= 0;
+  const target = +data.settings.noseTarget || 0;
+  $('noseProgress').textContent = target > 0 ? noseCount + ' / ' + target : '';
+  $('nosePace').textContent = nosePaceText();
+  $('noseInterval').value = data.settings.noseIntervalSec;
+  $('noseIntervalVal').textContent = (+data.settings.noseIntervalSec).toFixed(2) + 's';
+  $('noseSoundBtn').textContent = data.settings.noseSound ? '🔊 Sound on' : '🔇 Sound off';
+  $('noseSoundBtn').setAttribute('aria-pressed', String(!!data.settings.noseSound));
+  $('noseSpeakBtn').textContent = data.settings.noseSpeak10 ? '🗣 Speak 10s on' : '🗣 Speak 10s off';
+  $('noseSpeakBtn').setAttribute('aria-pressed', String(!!data.settings.noseSpeak10));
+  document.querySelectorAll('#noseTargetChips .chip').forEach(c =>
+    c.setAttribute('aria-pressed', String(+c.dataset.target === target)));
+  document.querySelectorAll('#noseRestChips .chip').forEach(c =>
+    c.setAttribute('aria-pressed', String(+c.dataset.rest === (+data.settings.noseRestSec || 60))));
 }
 function setNoseMode(on) {
   noseMode = !!on;
-  if (noseMode) noseCount = 0;   // every session starts at 0 and counts up
-  renderNose();
-  if (noseMode) $('nosePad').focus({ preventScroll: true });
+  if (noseMode) {
+    noseCount = 0;               // every session starts at 0 and counts up
+    noseLastTap = 0;
+    noseTapTimes = [];
+    document.body.style.overflow = 'hidden';
+    noseWake(true);
+    renderNose();
+    $('nosePad').focus({ preventScroll: true });
+    if (!noseRafId) noseRafId = requestAnimationFrame(noseCoolLoop);
+  } else {
+    document.body.style.overflow = '';
+    noseWake(false);
+    if (noseRafId) { cancelAnimationFrame(noseRafId); noseRafId = null; }
+    renderNose();
+  }
+}
+function noseReject() {
+  // Too-fast tap: flash + buzz, and the cooldown keeps running from
+  // the last COUNTED tap (noseLastTap is deliberately untouched).
+  const pad = $('nosePad');
+  pad.classList.add('rejected');
+  $('noseTooFast').classList.add('show');
+  vibrate(45);
+  noseTone(140, .13, 'square', .12);
+  if (noseTooFastTimer) clearTimeout(noseTooFastTimer);
+  noseTooFastTimer = setTimeout(() => {
+    pad.classList.remove('rejected');
+    $('noseTooFast').classList.remove('show');
+  }, 200);
 }
 function noseTap() {
   if (!noseMode) return;
+  const now = Date.now();
+  if (now - noseLastTap < noseIntervalMs()) { noseReject(); return; }
+  noseLastTap = now;
   noseCount += 1;
-  renderNose();
+  noseTapTimes.push(now);
   vibrate(12);
+  noseTone(520 + Math.min(noseCount, 40) * 8, .07, 'sine', .15); // pitch rises with the count
+  if (noseCount % 10 === 0) { noseChime(1); noseSpeak(String(noseCount)); }
+  const target = +data.settings.noseTarget || 0;
+  if (target > 0 && noseCount === target) {
+    // Target reached: celebrate, but never auto-log.
+    $('nosePad').classList.add('celebrate');
+    setTimeout(() => $('nosePad').classList.remove('celebrate'), 1600);
+    noseChime(3);
+    vibrate([40, 60, 40, 60, 40]);
+  }
+  renderNose();
 }
+
+/* --- rest countdown banner after LOG --- */
+function noseStartRest() {
+  const secs = +data.settings.noseRestSec || 60;
+  const banner = $('noseRestBanner');
+  const end = Date.now() + secs * 1000;
+  banner.classList.add('show');
+  const tick = () => {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    $('noseRestText').textContent = 'Rest: ' + left + 's';
+    if (left <= 0) {
+      if (noseRestInt) { clearInterval(noseRestInt); noseRestInt = null; }
+      banner.classList.remove('show');
+      noseTone(880, .15, 'sine', .16);
+      noseTone(1318, .25, 'sine', .14, .12);
+      vibrate([30, 60, 30]);
+      toast('Rest over — ready for the next set 💪');
+    }
+  };
+  if (noseRestInt) clearInterval(noseRestInt);
+  tick();
+  noseRestInt = setInterval(tick, 250);
+}
+$('noseRestSkip').addEventListener('click', () => {
+  if (noseRestInt) { clearInterval(noseRestInt); noseRestInt = null; }
+  $('noseRestBanner').classList.remove('show');
+});
+
 $('noseModeBtn').addEventListener('click', () => setNoseMode(!noseMode));
 $('nosePad').addEventListener('pointerdown', e => { e.preventDefault(); noseTap(); });
 $('nosePad').addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); noseTap(); }
+  if (e.key === 'Escape') { e.preventDefault(); setNoseMode(false); }
+});
+document.addEventListener('keydown', e => {
+  if (noseMode && e.key === 'Escape') setNoseMode(false);
 });
 $('nosePad').addEventListener('contextmenu', e => e.preventDefault());
-$('noseResetBtn').addEventListener('click', () => { noseCount = 0; renderNose(); });
+/* Overlay controls live outside the pad, and their pointerdowns are
+   stopped anyway, so a stray hit on a control can never count a rep. */
+['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn'].forEach(id =>
+  $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+$('noseUndoBtn').addEventListener('click', () => {
+  if (noseCount <= 0) return;
+  noseCount -= 1;
+  noseTapTimes.pop();
+  noseLastTap = noseTapTimes.length ? noseTapTimes[noseTapTimes.length - 1] : 0;
+  renderNose();
+});
+$('noseResetBtn').addEventListener('click', () => {
+  noseCount = 0; noseTapTimes = []; noseLastTap = 0; renderNose();
+});
 $('noseCancelBtn').addEventListener('click', () => setNoseMode(false));
+$('noseSoundBtn').addEventListener('click', () => {
+  data.settings.noseSound = !data.settings.noseSound;
+  saveData(); renderNose();
+  if (data.settings.noseSound) noseTone(660, .07, 'sine', .15);
+});
+$('noseSpeakBtn').addEventListener('click', () => {
+  data.settings.noseSpeak10 = !data.settings.noseSpeak10;
+  saveData(); renderNose();
+});
+$('noseInterval').addEventListener('input', e => {
+  data.settings.noseIntervalSec = parseFloat(e.target.value);
+  saveData();
+  $('noseIntervalVal').textContent = (+data.settings.noseIntervalSec).toFixed(2) + 's';
+});
+$('noseTargetChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-target]');
+  if (!b) return;
+  data.settings.noseTarget = +b.dataset.target;
+  saveData(); renderNose();
+});
+$('noseRestChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rest]');
+  if (!b) return;
+  data.settings.noseRestSec = +b.dataset.rest;
+  saveData(); renderNose();
+});
 $('noseLogBtn').addEventListener('click', () => {
   const reps = noseCount;
   if (!reps) { toast('Tap the big pad to count some reps first'); return; }
   setNoseMode(false);            // resets the session count to 0
   logSet(selectedExercise, reps); // the exact same path as the LOG button
+  noseStartRest();
 });
 
 /* ---------------- Voice Mode (PHI-14) ----------------
