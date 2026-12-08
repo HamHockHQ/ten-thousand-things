@@ -376,3 +376,26 @@
   }
   .tap-burst-label, .tap-burst-hint { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* Nose Mode: the giant count breathes while the pad is ready for a
+   tap (the pad itself also brightens — see the overlay's filter), and
+   the whole pad hops when a target is reached. */
+@keyframes nose-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.025); }
+}
+.nose-ready .nose-count {
+  animation: nose-breathe 1.15s ease-in-out infinite;
+}
+@keyframes nose-party {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.02) rotate(0.4deg); }
+  60% { transform: scale(0.99) rotate(-0.4deg); }
+}
+.nose-party {
+  animation: nose-party 0.6s ease-in-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nose-ready .nose-count, .nose-party { animation: none; }
+}

@@ -67,6 +67,23 @@ interface SettingsRow {
   challengeWeightLb: number | null;
   intervalMinutes: number;
 }
+export interface NoseModeSettings {
+  // Minimum seconds between counted reps (0.25–3.0). Taps that land
+  // faster than this are rejected, so a nose booping the pad at push-up
+  // pace counts reps but a finger double-tap cannot.
+  minIntervalSec: number;
+  sound: boolean;
+  speakEvery10: boolean;
+  targetReps: number; // 0 = off, else 10 / 20 / 30
+  restSeconds: number; // post-log rest countdown: 30 / 60 / 90 / 120
+}
+const DEFAULT_NOSE_MODE: NoseModeSettings = {
+  minIntervalSec: 1.0,
+  sound: true,
+  speakEvery10: false,
+  targetReps: 0,
+  restSeconds: 60,
+};
 interface MuteRow {
   mode: string | null;
   muteUntil: string | null;
@@ -93,6 +110,7 @@ interface Store {
   goals: GoalRow[];
   exercises: ExerciseRow[];
   settings: SettingsRow | null;
+  noseMode: NoseModeSettings;
   mute: MuteRow | null;
   restDays: string[];
   intervalHistory: IntervalHistoryRow[];
@@ -109,6 +127,7 @@ function emptyStore(): Store {
     goals: [],
     exercises: [],
     settings: null,
+    noseMode: { ...DEFAULT_NOSE_MODE },
     mute: null,
     restDays: [],
     intervalHistory: [],
@@ -124,7 +143,11 @@ function loadStore(): Store {
     if (!raw) return emptyStore();
     const parsed = JSON.parse(raw) as Store;
     // Tolerate older/partial shapes by filling defaults.
-    return { ...emptyStore(), ...parsed };
+    return {
+      ...emptyStore(),
+      ...parsed,
+      noseMode: { ...DEFAULT_NOSE_MODE, ...(parsed.noseMode ?? {}) },
+    };
   } catch {
     return emptyStore();
   }
@@ -1346,6 +1369,33 @@ export const localActions = {
     return withStore((s) => {
       writeMute(s, { mode: null, muteUntil: null, muteUntilTs: null });
       return { ok: true as const };
+    });
+  },
+
+  async getNoseModeSettings(_args: Record<string, never>): Promise<NoseModeSettings> {
+    return withStore((s) => ({ ...DEFAULT_NOSE_MODE, ...s.noseMode }));
+  },
+
+  async setNoseModeSettings(
+    args: Partial<NoseModeSettings>,
+  ): Promise<{ ok: true; settings: NoseModeSettings }> {
+    return withStore((s) => {
+      const next: NoseModeSettings = { ...DEFAULT_NOSE_MODE, ...s.noseMode };
+      if (typeof args.minIntervalSec === "number" && Number.isFinite(args.minIntervalSec)) {
+        // Snap to the slider's 0.05 steps and clamp to its range.
+        const snapped = Math.round(args.minIntervalSec / 0.05) * 0.05;
+        next.minIntervalSec = Math.min(3, Math.max(0.25, Math.round(snapped * 100) / 100));
+      }
+      if (typeof args.sound === "boolean") next.sound = args.sound;
+      if (typeof args.speakEvery10 === "boolean") next.speakEvery10 = args.speakEvery10;
+      if (typeof args.targetReps === "number") {
+        next.targetReps = [0, 10, 20, 30].includes(args.targetReps) ? args.targetReps : 0;
+      }
+      if (typeof args.restSeconds === "number") {
+        next.restSeconds = [30, 60, 90, 120].includes(args.restSeconds) ? args.restSeconds : 60;
+      }
+      s.noseMode = next;
+      return { ok: true as const, settings: { ...next } };
     });
   },
 

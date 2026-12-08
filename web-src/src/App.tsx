@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SafeAreaTopScrim } from "./sdk-shim";
 import { FIELDS } from "./fields";
 import { api, type ApiResponse } from "./api";
+import { NoseModeOverlay } from "./NoseMode";
+import type { NoseModeSettings } from "./local-actions";
 
 // Form inputs take their limits (min/max/maxLength) from the action
 // request schemas, so the page and the server can never disagree.
@@ -216,7 +218,7 @@ const GESTURE_OPTIONS: { id: GestureMode; label: string; hint: string }[] = [
   { id: "both", label: "Double-tap or hold", hint: "Double-tap the dial OR press & hold it for a moment to log." },
   { id: "tap", label: "Double tap to log", hint: "Double-tap the dial (you have a relaxed 0.7s between taps)." },
   { id: "hold", label: "Hold to log", hint: "Press & hold the dial — a ring fills, then it logs. No fast tapping needed." },
-  { id: "off", label: "Buttons only", hint: "Quick gestures off. Use the big LOG button or Copy last set." },
+  { id: "off", label: "Buttons only", hint: "Quick gestures off. Use the dial's big center or Copy last set." },
 ];
 
 // ---------- tab navigation ----------
@@ -766,7 +768,7 @@ const DEMO_STEPS: { tab: TabId; target: string; title: string; body: string }[] 
     tab: "log",
     target: "log-card",
     title: "Log a set — try every way in",
-    body: "Demo day: 170 of 200 push-ups done, 30 to go. This card is the feature: pick an exercise from the list on the right, turn the dial in a circle to 30 — clockwise clicks +1, back the other way −1 — then tap the dial's big colored hub to log. The tall LOG button on the left, double-tap / hold the dial, and Copy last set all work too, and an Undo button appears under the dial right after you log. One set of 30 fires the goal celebration. Nothing here saves to your real tracker.",
+    body: "Demo day: 170 of 200 push-ups done, 30 to go. This card is the feature: pick an exercise from the list on the right, turn the dial in a circle to 30 — clockwise clicks +1, back the other way −1 — then tap the dial's big colored hub to log. The tall NOSE MODE button on the left opens a full-screen tap pad, double-tap / hold the dial and Copy last set all work too, and an Undo button appears under the dial right after you log. One set of 30 fires the goal celebration. Nothing here saves to your real tracker.",
   },
   {
     tab: "today",
@@ -2063,6 +2065,7 @@ function GearDials({
   onCopyLast,
   copyDisabled,
   selectedName,
+  onNoseMode,
   onGestureDown,
   onGestureMove,
   onGestureUp,
@@ -2085,6 +2088,7 @@ function GearDials({
   onCopyLast: () => void;
   copyDisabled: boolean;
   selectedName: string;
+  onNoseMode: () => void;
   onGestureDown: (x: number, y: number) => void;
   onGestureMove: (x: number, y: number) => void;
   onGestureUp: () => void;
@@ -2097,19 +2101,13 @@ function GearDials({
   // whole cluster stretched longer with each added exercise and
   // the rails ended up ~490px tall on a phone. Locked at 272, all
   // three columns are exactly the same height (symmetrical rails),
-  // the list scrolls inside its rail, the LOG button still gets a
-  // 200px+ tall target, and the dial (180 across) centers with
-  // breathing room above and below.
+  // the list scrolls inside its rail, the NOSE MODE button still
+  // gets a 200px+ tall target, and the dial (180 across) centers
+  // with breathing room above and below.
   const size = 180;
   const stackH = 272;
   const dialTop = (stackH - size) / 2;
   const [helpOpen, setHelpOpen] = useState(false);
-
-  const shortName = (name: string): string => {
-    if (name.length <= 10) return name;
-    const first = name.split(" ")[0] ?? name;
-    return first.length <= 11 ? first : `${name.slice(0, 10)}…`;
-  };
 
   const isFav = favorites.includes(selectedSlug);
   const selectedColor = exercises.find((e) => e.slug === selectedSlug)?.color ?? null;
@@ -2118,17 +2116,12 @@ function GearDials({
 
   return (
     <div className="mt-2">
-      {/* Selected exercise name with the demoted favorite control: a
-          small star pin beside the name, not a prime side rail. It is
-          set once per exercise, so it stays compact but reachable. */}
-      <div className="mb-2 flex items-center justify-center gap-1.5">
-        <span
-          className="flex max-w-[70%] items-center gap-1.5 truncate rounded-full px-3 py-1 font-condensed text-lg font-bold uppercase tracking-wide"
-          style={{ background: selectedTheme.accent, color: selectedTheme.on }}
-        >
-          <ExerciseIcon slug={selectedSlug} size={19} />
-          <span className="truncate">{selectedName}</span>
-        </span>
+      {/* Favorite control: a compact star-only toggle. (The exercise
+          name used to repeat here in a colored pill, but the
+          NOW-LOGGING banner directly above already names it — the
+          pill was a duplicate, so only the star stays.) It is set
+          once per exercise, so it stays compact but reachable. */}
+      <div className="mb-2 flex items-center justify-center">
         <button
           type="button"
           aria-label={
@@ -2157,9 +2150,6 @@ function GearDials({
             <path d={starPath} />
           </svg>
         </button>
-        <span className="text-[11px] font-medium text-[var(--dim)]">
-          {isFav ? "Pinned" : "Pin"}
-        </span>
       </div>
       <div
         className="grid gap-2"
@@ -2169,33 +2159,29 @@ function GearDials({
           height: stackH,
         }}
       >
-        {/* LOG — left rail. Deliberately huge: it fills the rail's
-            full height (200px+ tall) so a mid-workout thumb can hit
-            it without looking or aiming. Copy last set sits beneath
-            it, mirrored by + New on the right. */}
+        {/* NOSE MODE — left rail. Deliberately huge: it fills the
+            rail's full height (200px+ tall) so a mid-workout thumb
+            can hit it without looking or aiming. It replaced the
+            tall LOG button that used to sit here — that duplicated
+            the dial hub's tap-to-log — and now opens the full-screen
+            nose tap pad instead. Copy last set sits beneath it,
+            mirrored by + New on the right. */}
         <div className="flex min-h-0 flex-col gap-2">
           <button
             type="button"
-            aria-label={`Log set of ${reps} ${lowerName(selectedName)}`}
-            disabled={logDisabled}
-            onClick={onLog}
+            aria-label={`Open nose mode for ${selectedName} — full-screen tap counter`}
+            onClick={onNoseMode}
             style={{ background: selectedTheme.accent, color: selectedTheme.on }}
-            className="flex flex-1 flex-col items-center justify-center gap-1 rounded-3xl px-1 py-3 font-condensed font-bold uppercase tracking-wide transition-transform duration-100 active:scale-[0.97] disabled:opacity-40"
+            className="flex flex-1 flex-col items-center justify-center gap-1 rounded-3xl px-1 py-3 font-condensed font-bold uppercase tracking-wide transition-transform duration-100 active:scale-[0.97]"
           >
-            {savedFlash ? (
-              <>
-                <span className="text-lg leading-none">Saved</span>
-                <span className="text-3xl leading-none">✓</span>
-              </>
-            ) : (
-              <>
-                <span className="text-sm leading-none opacity-80">Log</span>
-                <span className="text-5xl leading-none">{fmt(reps)}</span>
-                <span className="max-w-full text-[10px] leading-tight tracking-normal opacity-80">
-                  {shortName(selectedName)}
-                </span>
-              </>
-            )}
+            <span className="text-5xl leading-none" aria-hidden>
+              👃
+            </span>
+            <span className="text-sm leading-tight">Nose</span>
+            <span className="text-sm leading-tight">Mode</span>
+            <span className="max-w-full text-[10px] font-semibold normal-case leading-tight tracking-normal opacity-80">
+              tap pad
+            </span>
           </button>
           <button
             type="button"
@@ -2309,7 +2295,7 @@ function GearDials({
               logged — or step through the list with the <strong>▲ ▼ buttons</strong> at
               the ends of the rail. Each name shows how much of it you've already done
               today. <strong>Every exercise has its own color and icon</strong> — the banner
-              above the dial, the dial's center, and the LOG button all take on that
+              above the dial, the dial's center, and the NOSE MODE button all take on that
               exercise's color, so you can tell what's about to be logged at a glance.
               Change an exercise's color on the Exercises tab.
             </li>
@@ -2326,8 +2312,9 @@ function GearDials({
             </li>
             <li>
               <strong>Double-tap the dial</strong> (or press &amp; hold it) also logs
-              instantly — or tap the tall <strong>LOG</strong> button on the left. It's
-              big on purpose.
+              instantly. Or tap the tall <strong>👃 NOSE MODE</strong> button on the
+              left: it turns the whole screen into one giant tap pad that counts reps
+              as you do them — boop it with your nose, then hit Log when the set's done.
             </li>
             <li>
               Right after you log, an <strong>Undo</strong> button appears under the
@@ -2595,6 +2582,18 @@ export function App() {
   const deleteLog = useMutation({
     mutationFn: async (id: number) => await api.deleteLog({ id }),
     onSuccess: invalidate,
+  });
+  // Nose Mode: full-screen tap pad. Its settings live in the app
+  // store (persisted across opens); the overlay logs through the
+  // same doLogSet path as every other control.
+  const [noseOpen, setNoseOpen] = useState(false);
+  const noseSettingsQ = useQuery({
+    queryKey: ["nose-mode-settings"],
+    queryFn: () => api.getNoseModeSettings({}),
+  });
+  const setNoseSettingsM = useMutation({
+    mutationFn: async (patch: Partial<NoseModeSettings>) => await api.setNoseModeSettings(patch),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["nose-mode-settings"] }),
   });
   const addExercise = useMutation({
     mutationFn: async (input: { name: string; dailyTarget: number }) =>
@@ -3508,7 +3507,7 @@ export function App() {
       return;
     }
     if (gestureMode === "off") {
-      spawnBurst(e.clientX, e.clientY, null, "hint", "Use the LOG button");
+      spawnBurst(e.clientX, e.clientY, null, "hint", "Use the dial's center");
       return;
     }
     if (gestureMode === "hold") {
@@ -3990,10 +3989,10 @@ export function App() {
           )}
           {/* Log controls: the rep dial in the center (turn it in a
               circle for ±1 per click, tap its big hub to log), a tall
-              LOG button on the left with Copy last set beneath it,
-              and the exercise list on the right for switching —
+              NOSE MODE button on the left with Copy last set beneath
+              it, and the exercise list on the right for switching —
               the three columns mirror each other. Favorite is a
-              small star beside the exercise name above the dial. */}
+              compact star toggle above the dial. */}
           <GearDials
             exercises={switcherExercises}
             selectedSlug={selected?.slug ?? "pushups"}
@@ -4024,6 +4023,7 @@ export function App() {
             }}
             copyDisabled={!lastForSelected || logSet.isPending || !selected}
             selectedName={selected?.name ?? ""}
+            onNoseMode={() => setNoseOpen(true)}
             onGestureDown={(x, y) => {
               pointerStart.current = { x, y };
               pointerMoved.current = false;
@@ -4055,9 +4055,10 @@ export function App() {
               lockout, under the dial. React updates this same node's
               text in place each second — it is never unmounted/remounted
               per tick and nothing else renders cooldown text, so it can
-              never stack. While the "+N logged" pill is up it renders as
-              plain text; once that clears, the same node becomes the
-              styled cooldown pill (sequenced, never simultaneous). */}
+              never stack. While idle it renders empty — the old
+              instructional hint line that lived here was removed as
+              repetitive; during the lockout this same node becomes
+              the styled cooldown pill. */}
           <div className={`mt-2 text-center ${numberPop ? "number-pop" : ""}`}>
             <p
               {...(cooldownActive ? { "data-cooldown-pill": "true" } : {})}
@@ -4069,8 +4070,8 @@ export function App() {
               }
             >
               {cooldownActive
-                ? `Quick-log ready in ${cooldownSecsLeft}s · LOG button still works`
-                : `${selected ? lowerName(selected.name) : "reps"} · ${gestureMode === "hold" ? "tap the dial's center — or press & hold the dial — to log" : gestureMode === "off" ? "tap the dial's center or the LOG button" : gestureMode === "both" ? "turn the dial · tap its center, double-tap, or hold to log" : "turn the dial · tap its center or double-tap to log"}`}
+                ? `Quick-log ready in ${cooldownSecsLeft}s · dial center still works`
+                : ""}
             </p>
             {holding && (
               <p
@@ -4083,7 +4084,7 @@ export function App() {
             )}
           </div>
           {/* Undo — right where the set was logged: for ~6s after any
-              log (LOG button, dial hub, double-tap, hold, missed-sets
+              log (dial hub, double-tap, hold, nose mode, missed-sets
               batch, copy-last) this bar sits directly under the dial
               with the exact entries that log created, so one tap on
               Undo removes precisely those. */}
@@ -4125,7 +4126,7 @@ export function App() {
                 </button>
               </div>
               <p className="mt-2 font-condensed text-base font-bold uppercase tracking-wide">How do you want to quick-log?</p>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">{GESTURE_OPTIONS.find((o) => o.id === gestureMode)?.hint} The “+N logged ✓” confirmation now stays on screen for over 2 seconds so you can actually read it, and the double-tap window is a relaxed 0.7 seconds. After a quick-log, the gestures pause for 10 seconds (the line under the dial shows the countdown) so a stray tap can't double-log — the LOG button and the missed-sets logger below stay live.</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">{GESTURE_OPTIONS.find((o) => o.id === gestureMode)?.hint} The “+N logged ✓” confirmation now stays on screen for over 2 seconds so you can actually read it, and the double-tap window is a relaxed 0.7 seconds. After a quick-log, the gestures pause for 10 seconds (the line under the dial shows the countdown) so a stray tap can't double-log — the dial's center tap and the missed-sets logger below stay live.</p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {GESTURE_OPTIONS.map((o) => (
                   <button
@@ -5541,6 +5542,21 @@ export function App() {
         </svg>
         <span className="text-[11px] font-bold leading-none">Home</span>
       </button>
+
+      {/* NOSE MODE — full-screen tap pad for the selected exercise.
+          Logs through doLogSet, the same path as the dial, so undo,
+          celebrations, and weighted-set handling all apply. */}
+      {noseOpen && selected && noseSettingsQ.data && (
+        <NoseModeOverlay
+          exerciseName={selected.name}
+          accent={exerciseTheme(selected).accent}
+          on={exerciseTheme(selected).on}
+          settings={noseSettingsQ.data}
+          onSettingsChange={(patch) => setNoseSettingsM.mutate(patch)}
+          onLog={(reps) => doLogSet({ reps, exercise: selected.slug })}
+          onClose={() => setNoseOpen(false)}
+        />
+      )}
 
       {/* Bottom tab bar */}
       <nav

@@ -1,0 +1,521 @@
+// Nose Mode — a full-screen tap pad for counting reps hands-free.
+//
+// The whole overlay is one giant button: boop it (with a nose, mid
+// push-up) and it counts a rep, but only when at least the configured
+// minimum interval has passed since the last counted tap. Faster taps
+// are rejected with a flash and a low buzz and do NOT restart the
+// cooldown, so the pad tracks push-up pace without ever letting a
+// finger double-tap inflate the count. When the set is done, LOG
+// commits it through the app's normal log path (the caller passes the
+// same doLogSet the dial uses) and a rest countdown follows.
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import type { NoseModeSettings } from "./local-actions";
+
+function vibrate(pattern: number | number[]): void {
+  try {
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate(pattern);
+    }
+  } catch {
+    // No haptics — the flash still lands.
+  }
+}
+
+const TARGET_OPTIONS = [0, 10, 20, 30];
+const REST_OPTIONS = [30, 60, 90, 120];
+
+export function NoseModeOverlay({
+  exerciseName,
+  accent,
+  on,
+  settings,
+  onSettingsChange,
+  onLog,
+  onClose,
+}: {
+  exerciseName: string;
+  accent: string;
+  on: string;
+  settings: NoseModeSettings;
+  onSettingsChange: (patch: Partial<NoseModeSettings>) => void;
+  onLog: (reps: number) => void;
+  onClose: () => void;
+}) {
+  const [phase, setPhase] = useState<"count" | "rest">("count");
+  const [count, setCount] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
+  const [rejectFlash, setRejectFlash] = useState(false);
+  const [partyFlash, setPartyFlash] = useState(false);
+  const [now, setNow] = useState(() => performance.now());
+
+  const countRef = useRef(0);
+  const lastTapAtRef = useRef(0); // performance.now() of last COUNTED tap; 0 = none yet
+  const sessionStartRef = useRef(0); // first counted tap of this set
+  const celebratedRef = useRef(0); // count value the target celebration last fired for
+  const restEndsAtRef = useRef(0);
+  const restBeepedRef = useRef(false);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+
+  // ----- audio (WebAudio, created lazily on first tap — a user gesture) -----
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioCtx = (): AudioContext | null => {
+    try {
+      const AC =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AC) return null;
+      audioCtxRef.current ??= new AC();
+      if (audioCtxRef.current.state === "suspended") {
+        void audioCtxRef.current.resume();
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
+    }
+  };
+  const tone = (freq: number, durMs: number, type: OscillatorType, vol: number, delayMs = 0) => {
+    if (!settingsRef.current.sound) return;
+    const ctx = audioCtx();
+    if (!ctx) return;
+    try {
+      const t0 = ctx.currentTime + delayMs / 1000;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + durMs / 1000);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + durMs / 1000 + 0.05);
+    } catch {
+      // Audio is decoration; never let it break counting.
+    }
+  };
+  const beepRep = (n: number) => tone(520 + Math.min(n, 40) * 14, 70, "sine", 0.18);
+  const buzzReject = () => tone(110, 150, "square", 0.22);
+  const chime10 = () => {
+    tone(660, 120, "sine", 0.18);
+    tone(880, 180, "sine", 0.18, 110);
+  };
+  const chimeTarget = () => {
+    tone(523, 130, "sine", 0.2);
+    tone(659, 130, "sine", 0.2, 120);
+    tone(784, 130, "sine", 0.2, 240);
+    tone(1046, 260, "sine", 0.2, 360);
+  };
+  const speak = (text: string) => {
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.cancel();
+      synth.speak(new SpeechSynthesisUtterance(text));
+    } catch {
+      // Speech is optional garnish.
+    }
+  };
+
+  // ----- tick: drives the cooldown bar, pace readout, and rest timer -----
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(performance.now()), 50);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Rest countdown reaching zero: one beep + buzz, once.
+  useEffect(() => {
+    if (phase === "rest" && !restBeepedRef.current && now >= restEndsAtRef.current) {
+      restBeepedRef.current = true;
+      tone(880, 160, "sine", 0.2);
+      tone(880, 220, "sine", 0.2, 200);
+      vibrate([60, 60, 120]);
+    }
+  }, [now, phase]);
+
+  // ----- screen wake lock while the pad is up (fully guarded) -----
+  useEffect(() => {
+    let released = false;
+    let lock: { release?: () => void } | null = null;
+    try {
+      const nav = navigator as Navigator & {
+        wakeLock?: { request: (type: "screen") => Promise<{ release?: () => void }> };
+      };
+      if (nav.wakeLock?.request) {
+        nav.wakeLock
+          .request("screen")
+          .then((l) => {
+            if (released) {
+              try {
+                l.release?.();
+              } catch {
+                /* already gone */
+              }
+            } else {
+              lock = l;
+            }
+          })
+          .catch(() => {
+            // Denied (battery saver, permissions): the pad still works.
+          });
+      }
+    } catch {
+      // No Wake Lock API — nothing to hold.
+    }
+    return () => {
+      released = true;
+      try {
+        lock?.release?.();
+      } catch {
+        /* already released */
+      }
+    };
+  }, []);
+
+  const intervalMs = settings.minIntervalSec * 1000;
+  const sinceTap = lastTapAtRef.current === 0 ? Infinity : now - lastTapAtRef.current;
+  const ready = phase === "count" && sinceTap >= intervalMs;
+  const cooldownFrac = Math.min(1, sinceTap / intervalMs);
+  const pacePerMin =
+    count >= 2 && sessionStartRef.current > 0
+      ? Math.round(count / ((now - sessionStartRef.current) / 60000))
+      : 0;
+  const restLeftSec =
+    phase === "rest" ? Math.max(0, Math.ceil((restEndsAtRef.current - now) / 1000)) : 0;
+
+  const handlePadPointerDown = (e: ReactPointerEvent) => {
+    if (phase !== "count") return;
+    // Control zones (buttons, slider, chips) never count as reps.
+    if ((e.target as HTMLElement).closest("[data-nose-control]")) return;
+    const t = performance.now();
+    if (lastTapAtRef.current === 0 || t - lastTapAtRef.current >= intervalMs) {
+      const n = countRef.current + 1;
+      countRef.current = n;
+      setCount(n);
+      lastTapAtRef.current = t;
+      if (sessionStartRef.current === 0) sessionStartRef.current = t;
+      beepRep(n);
+      vibrate(12);
+      if (n % 10 === 0) {
+        chime10();
+        if (settingsRef.current.speakEvery10) speak(String(n));
+      }
+      const target = settingsRef.current.targetReps;
+      if (target > 0 && n === target && celebratedRef.current !== n) {
+        celebratedRef.current = n;
+        chimeTarget();
+        vibrate([50, 60, 50, 60, 140]);
+        setPartyFlash(true);
+        window.setTimeout(() => setPartyFlash(false), 1900);
+      }
+    } else {
+      // Too fast: reject WITHOUT touching lastTapAtRef — the cooldown
+      // still ends when the last counted rep says it should.
+      buzzReject();
+      vibrate([35, 40, 35]);
+      setRejectFlash(true);
+      window.setTimeout(() => setRejectFlash(false), 260);
+    }
+  };
+
+  const resetSet = () => {
+    countRef.current = 0;
+    setCount(0);
+    lastTapAtRef.current = 0;
+    sessionStartRef.current = 0;
+    celebratedRef.current = 0;
+  };
+
+  const undoRep = () => {
+    if (countRef.current <= 0) return;
+    const n = countRef.current - 1;
+    countRef.current = n;
+    setCount(n);
+    if (n < settingsRef.current.targetReps) celebratedRef.current = 0;
+    if (n === 0) {
+      lastTapAtRef.current = 0;
+      sessionStartRef.current = 0;
+    }
+    tone(340, 60, "sine", 0.12);
+  };
+
+  const commitLog = () => {
+    const n = countRef.current;
+    if (n <= 0) return;
+    onLog(n);
+    tone(740, 120, "sine", 0.18);
+    tone(990, 200, "sine", 0.18, 120);
+    restEndsAtRef.current = performance.now() + settingsRef.current.restSeconds * 1000;
+    restBeepedRef.current = false;
+    setPhase("rest");
+  };
+
+  const controlBtn =
+    "flex items-center justify-center rounded-2xl bg-black/20 font-condensed font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95";
+
+  return (
+    <div
+      data-nose-overlay
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Nose mode: counting ${exerciseName}. Tap anywhere to count a rep.`}
+      onPointerDown={handlePadPointerDown}
+      className={`fixed z-[80] flex flex-col overflow-hidden rounded-[24px] ${ready ? "nose-ready" : ""} ${partyFlash ? "nose-party" : ""}`}
+      style={{
+        inset: 8,
+        background: accent,
+        color: on,
+        touchAction: "none",
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        cursor: "pointer",
+        filter: ready || phase === "rest" ? "brightness(1)" : "brightness(0.82)",
+        boxShadow: rejectFlash ? "inset 0 0 0 8px rgba(220,38,38,0.95)" : undefined,
+        transition: "filter 120ms linear",
+      }}
+    >
+      {/* Cooldown refill bar */}
+      <div className="absolute inset-x-0 top-0 h-2.5 bg-black/25" aria-hidden>
+        <div
+          className="h-full"
+          style={{
+            width: `${phase === "count" ? cooldownFrac * 100 : 100}%`,
+            background: on,
+            opacity: 0.9,
+          }}
+        />
+      </div>
+
+      {/* Top edge: identity + pace (left), sound/settings (right) */}
+      <div
+        data-nose-control
+        onPointerDown={(e) => e.stopPropagation()}
+        className="flex items-start justify-between gap-2 px-4 pb-1 pt-4"
+      >
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-condensed text-xl font-bold uppercase leading-none tracking-wide">
+            <span aria-hidden>👃</span>
+            <span className="truncate">{exerciseName}</span>
+          </p>
+          <p className="mt-1 text-xs font-semibold uppercase tracking-widest opacity-80">
+            {phase === "rest"
+              ? "Set logged ✓"
+              : pacePerMin > 0
+                ? `${pacePerMin} reps/min`
+                : "Nose mode"}
+          </p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            aria-label={settings.sound ? "Mute nose mode sounds" : "Unmute nose mode sounds"}
+            aria-pressed={settings.sound}
+            onClick={() => onSettingsChange({ sound: !settings.sound })}
+            className={`${controlBtn} h-11 w-11 text-xl`}
+          >
+            {settings.sound ? "🔊" : "🔇"}
+          </button>
+          <button
+            type="button"
+            aria-label="Nose mode settings"
+            aria-expanded={showSettings}
+            onClick={() => setShowSettings((v) => !v)}
+            className={`${controlBtn} h-11 w-11 text-xl`}
+          >
+            ⚙️
+          </button>
+        </div>
+      </div>
+
+      {/* Settings strip (edge panel; controls never count as reps) */}
+      {showSettings && (
+        <div
+          data-nose-control
+          onPointerDown={(e) => e.stopPropagation()}
+          className="mx-4 rounded-2xl bg-black/20 p-3"
+        >
+          <label className="block text-xs font-bold uppercase tracking-widest" htmlFor="nose-interval">
+            Minimum seconds between reps: {settings.minIntervalSec.toFixed(2)}s
+          </label>
+          <input
+            id="nose-interval"
+            type="range"
+            min={0.25}
+            max={3}
+            step={0.05}
+            value={settings.minIntervalSec}
+            onChange={(e) => onSettingsChange({ minIntervalSec: parseFloat(e.target.value) })}
+            className="mt-1 w-full"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-widest">Target:</span>
+            {TARGET_OPTIONS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={settings.targetReps === t}
+                onClick={() => onSettingsChange({ targetReps: t })}
+                className="rounded-full px-3 py-1 text-sm font-bold"
+                style={
+                  settings.targetReps === t
+                    ? { background: on, color: accent }
+                    : { background: "rgba(0,0,0,0.25)" }
+                }
+              >
+                {t === 0 ? "Off" : t}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-widest">Rest:</span>
+            {REST_OPTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={settings.restSeconds === s}
+                onClick={() => onSettingsChange({ restSeconds: s })}
+                className="rounded-full px-3 py-1 text-sm font-bold"
+                style={
+                  settings.restSeconds === s
+                    ? { background: on, color: accent }
+                    : { background: "rgba(0,0,0,0.25)" }
+                }
+              >
+                {s}s
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={settings.speakEvery10}
+              onClick={() => onSettingsChange({ speakEvery10: !settings.speakEvery10 })}
+              className="rounded-full px-3 py-1 text-sm font-bold"
+              style={
+                settings.speakEvery10
+                  ? { background: on, color: accent }
+                  : { background: "rgba(0,0,0,0.25)" }
+              }
+            >
+              🗣 Speak every 10
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Center: the count (counting) or the rest countdown */}
+      {phase === "count" ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <div
+            data-nose-count
+            className="nose-count font-condensed font-bold leading-none"
+            style={{ fontSize: "38vw" }}
+            aria-live="polite"
+            aria-label={`${count} reps counted`}
+          >
+            {count}
+          </div>
+          <p className="mt-1 font-condensed text-2xl font-bold uppercase tracking-wide">
+            {rejectFlash
+              ? "Too fast!"
+              : settings.targetReps > 0
+                ? `${count} / ${settings.targetReps} reps`
+                : ready
+                  ? "Tap to count"
+                  : "Wait for it…"}
+          </p>
+          {settings.targetReps > 0 && !rejectFlash && (
+            <p className="mt-0.5 text-sm font-semibold uppercase tracking-widest opacity-80">
+              {ready ? "Tap to count" : "Wait for it…"}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <p className="font-condensed text-2xl font-bold uppercase tracking-wide opacity-90">
+            Rest — nice set!
+          </p>
+          <div
+            className="font-condensed font-bold leading-none"
+            style={{ fontSize: "38vw" }}
+            aria-live="polite"
+          >
+            {restLeftSec}
+          </div>
+          <p className="text-sm font-semibold uppercase tracking-widest opacity-80">
+            {restLeftSec > 0 ? "seconds to breathe" : "Rest over — go again!"}
+          </p>
+        </div>
+      )}
+
+      {/* Bottom edge controls */}
+      <div
+        data-nose-control
+        onPointerDown={(e) => e.stopPropagation()}
+        className="flex gap-2 px-4 pb-5 pt-1"
+      >
+        {phase === "count" ? (
+          <>
+            <button
+              type="button"
+              aria-label="Undo last rep"
+              onClick={undoRep}
+              disabled={count === 0}
+              className={`${controlBtn} h-16 w-16 text-2xl disabled:opacity-40`}
+            >
+              −1
+            </button>
+            <button
+              type="button"
+              aria-label="Reset count to zero"
+              onClick={resetSet}
+              disabled={count === 0}
+              className={`${controlBtn} h-16 w-16 text-xl disabled:opacity-40`}
+            >
+              ↺
+            </button>
+            <button
+              type="button"
+              aria-label={`Log set of ${count} reps`}
+              onClick={commitLog}
+              disabled={count === 0}
+              className="flex flex-1 items-center justify-center rounded-2xl font-condensed text-3xl font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95 disabled:opacity-40"
+              style={{ background: on, color: accent }}
+            >
+              Log {count > 0 ? count : ""}
+            </button>
+            <button
+              type="button"
+              aria-label="Exit nose mode without logging"
+              onClick={onClose}
+              className={`${controlBtn} h-16 w-16 text-xl`}
+            >
+              ✕
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              aria-label="Start another set"
+              onClick={() => {
+                resetSet();
+                setPhase("count");
+              }}
+              className="flex h-16 flex-1 items-center justify-center rounded-2xl font-condensed text-2xl font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95"
+              style={{ background: on, color: accent }}
+            >
+              Another set
+            </button>
+            <button
+              type="button"
+              aria-label="Skip rest and exit nose mode"
+              onClick={onClose}
+              className={`${controlBtn} h-16 flex-1 text-xl`}
+            >
+              Skip rest
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
