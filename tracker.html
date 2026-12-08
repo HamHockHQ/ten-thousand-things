@@ -134,8 +134,8 @@
     box-shadow:0 10px 40px rgba(0,0,0,.6);}
   #noseCoolWrap{height:10px; border-radius:5px; background:var(--card2); overflow:hidden; flex:0 0 auto;}
   #noseCoolFill{height:100%; width:100%; background:var(--accent2); border-radius:5px;}
-  #noseTopRow{display:flex; gap:8px; flex:0 0 auto;}
-  #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px;}
+  #noseTopRow{display:flex; gap:8px; flex:0 0 auto; flex-wrap:wrap;}
+  #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px; flex:1 1 28%;}
   #nosePad{position:relative; flex:1 1 auto; min-height:0; border-radius:16px;
     background:var(--accent); color:#06280f; border:3px solid #0a2c14;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
@@ -175,6 +175,51 @@
   #noseRestBanner.show{display:flex;}
   #noseRestSkip{border:none; background:var(--accent2); color:#3a2f14; font-weight:800;
     border-radius:999px; padding:8px 16px; font-size:15px; cursor:pointer; min-height:40px;}
+  /* ---------- Nose Mode v2.1: Decrease time lock quick button ---------- */
+  #noseUnlockBtn{position:absolute; right:0; top:50%; transform:translateY(-50%); z-index:5;
+    max-width:118px; padding:14px 10px; background:var(--accent2); color:#3a2f14;
+    border:3px solid #fff; border-right:none; border-radius:14px 0 0 14px;
+    font-size:16px; font-weight:800; line-height:1.15; text-align:center; cursor:pointer;
+    animation:noseunlockpulse 1.2s ease-in-out infinite;}
+  @keyframes noseunlockpulse{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.85), 0 6px 18px rgba(0,0,0,.45);}
+    50%{box-shadow:0 0 0 8px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.45);}}
+  #noseUnlockBtn[hidden]{display:none;}
+  #noseUnlockBtn .unlockval{display:block; margin-top:4px; font-size:14px; font-weight:700;}
+  #noseUnlockBtn.bumped{animation:noseunlockbump .3s ease;}
+  @keyframes noseunlockbump{50%{transform:translateY(-50%) scale(1.13);}}
+  #noseUnlockBtn:disabled{animation:none; background:var(--card2); color:var(--muted);
+    border-color:var(--line); box-shadow:none; cursor:default;}
+  /* ---------- Nose Mode v2.1: safety & how-to modal ---------- */
+  #noseSafety{display:none; position:fixed; inset:0; z-index:120; background:rgba(5,10,8,.92);
+    align-items:center; justify-content:center; padding:14px;}
+  #noseSafety.show{display:flex;}
+  .nosesafety-card{position:relative; background:var(--card); border:2px solid var(--accent);
+    border-radius:18px; width:100%; max-width:520px; max-height:94vh; overflow-y:auto; padding:20px;}
+  .nosesafety-card h2{font-size:24px; margin:0 24px 8px 0;}
+  .nosesafety-page ul{padding-left:20px; margin:10px 0;}
+  .nosesafety-page li{margin:0 0 8px; font-size:15.5px; line-height:1.4;}
+  .nosesafety-page p{font-size:15.5px; line-height:1.45; margin:8px 0;}
+  #noseSafetyClose{position:absolute; top:8px; right:8px; width:40px; height:40px; border-radius:50%;
+    border:1px solid var(--line); background:var(--card2); color:var(--ink); font-size:17px; cursor:pointer;}
+  .nosesafety-dots{display:flex; gap:8px; justify-content:center; margin:16px 0 12px;}
+  .nosesafety-dot{width:10px; height:10px; border-radius:50%; background:var(--card2); border:1px solid var(--line);}
+  .nosesafety-dot.on{background:var(--accent); border-color:var(--accent);}
+  .nosesafety-nav{display:flex; gap:8px;}
+  .nosesafety-nav .btn{flex:1; margin:0;}
+  .nosedemo{position:relative; height:150px; border-radius:14px; background:var(--accent);
+    border:3px solid #0a2c14; overflow:hidden; margin:12px 0 4px;}
+  .nosedemo-nose{position:absolute; left:50%; top:8px; width:34px; height:34px; margin-left:-17px;
+    border-radius:50%; background:#f2c19b; border:2px solid #b97f52; z-index:2;
+    animation:nosedemotap 2s ease-in-out infinite;}
+  @keyframes nosedemotap{0%,100%{transform:translateY(0);} 38%,52%{transform:translateY(58px);} 88%{transform:translateY(0);}}
+  .nosedemo-count{position:absolute; right:14px; top:8px; font-size:46px; font-weight:800; color:#06280f;}
+  .nosedemo-count::after{content:'0'; animation:nosedemocount 2s steps(1,end) infinite;}
+  @keyframes nosedemocount{0%,46%{content:'0';} 54%,100%{content:'1';}}
+  .nosedemo-lock{position:absolute; left:10px; right:10px; bottom:10px; height:9px;
+    background:rgba(0,0,0,.28); border-radius:5px; overflow:hidden;}
+  .nosedemo-lockfill{height:100%; background:#fff; transform-origin:left center;
+    animation:nosedemolock 2s linear infinite;}
+  @keyframes nosedemolock{0%,50%{transform:scaleX(0);} 96%,100%{transform:scaleX(1);}}
   /* ---------- Voice Mode ---------- */
   #voiceModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
   #voicePanel{display:none; margin-top:12px;}
@@ -360,11 +405,12 @@
       <button class="btn" id="copyLastBtn">Copy last set</button>
       <p class="small muted center" id="gestureTip">Tip: double-tap or hold the big number to log instantly.</p>
       <button class="btn" id="noseModeBtn" aria-pressed="false" aria-expanded="false">👃 Nose Mode</button>
+      <button class="btn" id="noseHelpBtn">🛟 Safety &amp; how-to</button>
       <div id="nosePanel">
         <div id="noseCoolWrap"><div id="noseCoolFill"></div></div>
         <div id="noseTopRow">
           <button class="btn" id="noseSoundBtn" aria-pressed="true">🔊 Sound on</button>
-          <button class="btn" id="noseSpeakBtn" aria-pressed="false">🗣 Speak 10s off</button>
+          <button class="btn" id="noseSpeakBtn" aria-pressed="false">🗣 Speak count every 10: off</button>
           <button class="btn" id="noseUndoBtn">↩ Undo</button>
         </div>
         <div id="nosePad" role="button" tabindex="0" aria-label="Nose Mode tap target. Tap to count one rep.">
@@ -374,9 +420,10 @@
           <div id="noseMeta"><span id="noseProgress"></span><span id="nosePace"></span></div>
           <div id="noseTooFast">Too fast!</div>
         </div>
+        <button id="noseUnlockBtn" hidden><span id="noseUnlockLabel">Decrease time lock</span><span class="unlockval" id="noseUnlockVal">0.50s</span></button>
         <div class="nosesettings" id="noseSettings">
-          <label for="noseInterval">Minimum seconds between reps <span id="noseIntervalVal">1.00s</span></label>
-          <input type="range" id="noseInterval" min="0.25" max="3" step="0.05" value="1">
+          <label for="noseInterval">Minimum seconds between reps <span id="noseIntervalVal">0.50s</span></label>
+          <input type="range" id="noseInterval" min="0.25" max="3" step="0.05" value="0.5">
           <div class="noserow"><span class="lbl">Target:</span>
             <div class="nosechips" id="noseTargetChips">
               <button class="chip" data-target="0" aria-pressed="true">Off</button>
@@ -578,6 +625,56 @@
   <button class="btn primary" id="celebClose" style="max-width:280px">Keep going</button>
 </div>
 
+<div id="noseSafety" role="dialog" aria-modal="true" aria-label="Nose Mode safety and how-to">
+  <div class="nosesafety-card">
+    <button id="noseSafetyClose" aria-label="Close without acknowledging">✕</button>
+    <div class="nosesafety-page" data-page="0">
+      <h2>Use Nose Mode safely</h2>
+      <ul>
+        <li>Place your phone flat and stable on the floor, where your nose naturally lands at the bottom of a rep.</li>
+        <li>Tap lightly. Never slam, dive, or drop your weight onto the screen.</li>
+        <li>Keep your neck neutral and your eyes on the phone.</li>
+        <li>Stop immediately if you feel pain, dizziness, or strain.</li>
+        <li>Risks include nose and facial injury, neck strain, and a cracked screen.</li>
+        <li>This is not medical advice.</li>
+        <li>Do not use Nose Mode with neck, spine, or facial injuries or conditions.</li>
+        <li>You use Nose Mode entirely at your own risk. Curiouser LLC / Ten Thousand Things is not liable for injury or device damage arising from its use.</li>
+      </ul>
+    </div>
+    <div class="nosesafety-page" data-page="1" hidden>
+      <h2>How it works</h2>
+      <div class="nosedemo" aria-hidden="true">
+        <div class="nosedemo-nose"></div>
+        <div class="nosedemo-count"></div>
+        <div class="nosedemo-lock"><div class="nosedemo-lockfill"></div></div>
+      </div>
+      <ul>
+        <li>Tap with your nose at the bottom of each rep.</li>
+        <li>Taps faster than the time lock don't count.</li>
+        <li>Hit LOG at the end to save it all as one set.</li>
+      </ul>
+    </div>
+    <div class="nosesafety-page" data-page="2" hidden>
+      <h2>Your controls</h2>
+      <ul>
+        <li><strong>Time lock slider</strong> — sets the minimum seconds between counted reps.</li>
+        <li><strong>Decrease time lock button</strong> — appears on the side of the screen after a too-fast tap; each press shortens the lock by 0.15s.</li>
+        <li><strong>Speak count every 10</strong> — your phone says the count out loud at 10, 20, 30… so you don't have to read the screen.</li>
+        <li><strong>Target chips</strong> — pick a rep goal; the pad celebrates when you reach it, but never logs for you.</li>
+        <li><strong>Rest timer</strong> — after you hit LOG, a countdown runs so you know when to start the next set.</li>
+      </ul>
+    </div>
+    <div class="nosesafety-dots" aria-hidden="true">
+      <span class="nosesafety-dot on"></span><span class="nosesafety-dot"></span><span class="nosesafety-dot"></span>
+    </div>
+    <div class="nosesafety-nav">
+      <button class="btn" id="noseSafetyBack">Back</button>
+      <button class="btn primary" id="noseSafetyNext">Next</button>
+      <button class="btn primary" id="noseSafetyAck" hidden>I understand</button>
+    </div>
+  </div>
+</div>
+
 <button id="homeBtn" aria-label="Home">🏠 Home</button>
 <div class="toast" id="toast"></div>
 <div id="noseRestBanner"><span id="noseRestText">Rest: 60s</span><button id="noseRestSkip">Skip</button></div>
@@ -646,7 +743,10 @@ function defaultData() {
       gestureMode: 'both',
       celebratedDate: null,                     // last day the goal celebration fired
       rhythmDismissKey: '',                     // dismissed rhythm suggestion key
-      noseIntervalSec: 1.0,                     // Nose Mode v2: min seconds between counted taps
+      noseIntervalSec: 0.5,                     // Nose Mode v2: min seconds between counted taps (v2.1: default loosened 1.0 -> 0.5)
+      noseDefaultsV2: false,                    // Nose Mode v2.1: one-time migration flag for the 0.5s default
+      noseShowQuickUnlock: false,               // Nose Mode v2.1: a too-fast tap has revealed the Decrease time lock button
+      noseSafetyAckAt: null,                    // Nose Mode v2.1: epoch ms of last safety/how-to acknowledgement (null = never)
       noseSound: true,                          // Nose Mode v2: WebAudio bleeps on/off
       noseSpeak10: false,                       // Nose Mode v2: speak the count at every 10 reps
       noseTarget: 0,                            // Nose Mode v2: rep target, 0 = off (else 10/20/30)
@@ -683,6 +783,15 @@ if (data.settings.dayEndDate !== todayStr()) {
   saveData();
 }
 if (data.mute.until && Date.now() > data.mute.until) { data.mute = { mode: null, until: 0 }; saveData(); }
+/* Nose Mode v2.1 one-time migration: the 1.0s default interval proved
+   too strict for a normal push-up pace (Matt hit the limiter mid-set),
+   so reset the stored interval to the new 0.5s default exactly once.
+   After this runs, whatever the user picks is left alone. */
+if (!data.settings.noseDefaultsV2) {
+  data.settings.noseIntervalSec = 0.5;
+  data.settings.noseDefaultsV2 = true;
+  saveData();
+}
 
 /* ---------------- Date helpers (local time) ---------------- */
 function todayStr() { return dateStr(new Date()); }
@@ -1113,7 +1222,7 @@ let noseRafId = null;
 let noseTooFastTimer = null;
 let noseRestInt = null;
 
-function noseIntervalMs() { return Math.round((+data.settings.noseIntervalSec || 1) * 1000); }
+function noseIntervalMs() { return Math.round((+data.settings.noseIntervalSec || 0.5) * 1000); }
 
 /* --- tiny WebAudio bleeps, no assets; all guarded --- */
 let noseAudioCtx = null;
@@ -1195,8 +1304,17 @@ function renderNose() {
   $('noseIntervalVal').textContent = (+data.settings.noseIntervalSec).toFixed(2) + 's';
   $('noseSoundBtn').textContent = data.settings.noseSound ? '🔊 Sound on' : '🔇 Sound off';
   $('noseSoundBtn').setAttribute('aria-pressed', String(!!data.settings.noseSound));
-  $('noseSpeakBtn').textContent = data.settings.noseSpeak10 ? '🗣 Speak 10s on' : '🗣 Speak 10s off';
+  $('noseSpeakBtn').textContent = data.settings.noseSpeak10 ? '🗣 Speak count every 10: on' : '🗣 Speak count every 10: off';
   $('noseSpeakBtn').setAttribute('aria-pressed', String(!!data.settings.noseSpeak10));
+  // v2.1: Decrease time lock quick button — once revealed by a
+  // too-fast tap it stays (persisted), pinned to the overlay's side.
+  const unlockBtn = $('noseUnlockBtn');
+  unlockBtn.hidden = !data.settings.noseShowQuickUnlock;
+  const ivNow = +data.settings.noseIntervalSec || 0.5;
+  $('noseUnlockVal').textContent = ivNow.toFixed(2) + 's';
+  const atMin = ivNow <= 0.25 + 1e-9;
+  unlockBtn.disabled = atMin;
+  $('noseUnlockLabel').textContent = atMin ? 'Minimum reached' : 'Decrease time lock';
   document.querySelectorAll('#noseTargetChips .chip').forEach(c =>
     c.setAttribute('aria-pressed', String(+c.dataset.target === target)));
   document.querySelectorAll('#noseRestChips .chip').forEach(c =>
@@ -1228,6 +1346,13 @@ function noseReject() {
   $('noseTooFast').classList.add('show');
   vibrate(45);
   noseTone(140, .13, 'square', .12);
+  // v2.1: the first rejection reveals the Decrease time lock button,
+  // and it stays revealed for good (persisted across sessions).
+  if (!data.settings.noseShowQuickUnlock) {
+    data.settings.noseShowQuickUnlock = true;
+    saveData();
+  }
+  renderNose();
   if (noseTooFastTimer) clearTimeout(noseTooFastTimer);
   noseTooFastTimer = setTimeout(() => {
     pad.classList.remove('rejected');
@@ -1254,6 +1379,53 @@ function noseTap() {
   }
   renderNose();
 }
+
+/* --- v2.1: Decrease time lock quick button --- */
+function noseDecreaseLock() {
+  const cur = +data.settings.noseIntervalSec || 0.5;
+  if (cur <= 0.25 + 1e-9) return;               // already at the floor
+  // Step down 0.15s, snapped to the slider's 0.05 grid, floor 0.25s.
+  const next = Math.max(0.25, Math.round((cur - 0.15) * 20) / 20);
+  data.settings.noseIntervalSec = next;
+  saveData();
+  renderNose();                                  // slider + readouts follow
+  const b = $('noseUnlockBtn');                  // brief bump: new value shows on the button
+  b.classList.remove('bumped');
+  void b.offsetWidth;
+  b.classList.add('bumped');
+}
+
+/* --- v2.1: safety & how-to modal (3-page click-through) ---
+   Shown before entering Nose Mode when the user has never
+   acknowledged it, or last acknowledged it over 30 days ago.
+   "I understand" stamps noseSafetyAckAt; the ✕ closes without
+   stamping (so it will be offered again). The Safety & how-to
+   button reopens it anytime; acknowledging from there just closes
+   and re-stamps, it does not enter Nose Mode. */
+const NOSE_SAFETY_TTL_MS = 30 * 86400000;
+let noseSafetyPage = 0;
+let nosePendingEnter = false;
+function noseSafetyNeeded() {
+  const ack = +data.settings.noseSafetyAckAt || 0;
+  return !ack || (Date.now() - ack > NOSE_SAFETY_TTL_MS);
+}
+function renderNoseSafety() {
+  document.querySelectorAll('.nosesafety-page').forEach(p =>
+    { p.hidden = +p.dataset.page !== noseSafetyPage; });
+  document.querySelectorAll('.nosesafety-dot').forEach((d, i) =>
+    d.classList.toggle('on', i === noseSafetyPage));
+  const last = noseSafetyPage >= 2;
+  $('noseSafetyBack').style.visibility = noseSafetyPage === 0 ? 'hidden' : 'visible';
+  $('noseSafetyNext').hidden = last;
+  $('noseSafetyAck').hidden = !last;
+}
+function noseSafetyShow(enterAfter) {
+  nosePendingEnter = !!enterAfter;
+  noseSafetyPage = 0;
+  renderNoseSafety();
+  $('noseSafety').classList.add('show');
+}
+function noseSafetyHide() { $('noseSafety').classList.remove('show'); }
 
 /* --- rest countdown banner after LOG --- */
 function noseStartRest() {
@@ -1282,7 +1454,31 @@ $('noseRestSkip').addEventListener('click', () => {
   $('noseRestBanner').classList.remove('show');
 });
 
-$('noseModeBtn').addEventListener('click', () => setNoseMode(!noseMode));
+$('noseModeBtn').addEventListener('click', () => {
+  if (noseMode) { setNoseMode(false); return; }
+  // v2.1: first enable (and every ~30 days) goes through the
+  // safety & how-to modal first; acknowledging enters Nose Mode.
+  if (noseSafetyNeeded()) { noseSafetyShow(true); return; }
+  setNoseMode(true);
+});
+$('noseHelpBtn').addEventListener('click', () => noseSafetyShow(false));
+$('noseSafetyBack').addEventListener('click', () => {
+  if (noseSafetyPage > 0) { noseSafetyPage -= 1; renderNoseSafety(); }
+});
+$('noseSafetyNext').addEventListener('click', () => {
+  if (noseSafetyPage < 2) { noseSafetyPage += 1; renderNoseSafety(); }
+});
+$('noseSafetyAck').addEventListener('click', () => {
+  data.settings.noseSafetyAckAt = Date.now();
+  saveData();
+  noseSafetyHide();
+  if (nosePendingEnter) { nosePendingEnter = false; setNoseMode(true); }
+});
+$('noseSafetyClose').addEventListener('click', () => {
+  nosePendingEnter = false;
+  noseSafetyHide();
+});
+$('noseUnlockBtn').addEventListener('click', noseDecreaseLock);
 $('nosePad').addEventListener('pointerdown', e => { e.preventDefault(); noseTap(); });
 $('nosePad').addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); noseTap(); }
@@ -1294,7 +1490,7 @@ document.addEventListener('keydown', e => {
 $('nosePad').addEventListener('contextmenu', e => e.preventDefault());
 /* Overlay controls live outside the pad, and their pointerdowns are
    stopped anyway, so a stray hit on a control can never count a rep. */
-['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn'].forEach(id =>
+['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn', 'noseUnlockBtn'].forEach(id =>
   $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 $('noseUndoBtn').addEventListener('click', () => {
   if (noseCount <= 0) return;

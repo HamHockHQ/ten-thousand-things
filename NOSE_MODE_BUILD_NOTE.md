@@ -187,3 +187,100 @@ New settings keys (all inside the existing `data.settings`):
 - A real nose tap on a physical phone still needs Matt's on-device check,
   as with v1. Sync against the live backend was not exercised (shared
   `logSet()` → `syncFlush()` path, unchanged).
+
+---
+
+# Nose Mode v2.1 — follow-ups (2026-12-08)
+
+Local working copy only: not committed, not pushed, not deployed.
+All changes in `tracker.html`, driven by Matt's first real use of v2.
+
+## What changed
+
+- **Default interval loosened: 1.0s → 0.5s.** Matt hit the limiter
+  doing normal push-ups at the 1.0s default. The default in
+  `defaultData()` is now 0.5s, and a **one-time migration**
+  (`data.settings.noseDefaultsV2`) overwrites an existing stored
+  interval to 0.5 exactly once at load; after that, whatever the user
+  picks is left alone. Slider range unchanged (0.25–3.0s, 0.05 steps).
+- **"Decrease time lock" quick button.** On the first too-fast
+  (rejected) tap, a button appears pinned to the right edge of the
+  nose overlay, vertically centered: accent-2 background, white
+  border, pulsing outline, current interval shown beneath the label.
+  Reveal is persisted (`data.settings.noseShowQuickUnlock`), so once
+  it has appeared it shows from the start of every later session.
+  Each click steps the interval down 0.15s (snapped to the 0.05 grid,
+  floor 0.25s), persists it, syncs the slider/readouts, and gives the
+  button a brief bump animation with the new value displayed. At
+  0.25s it disables and reads "Minimum reached". It is wired like the
+  other overlay controls (pointerdown stopped) and never counts a rep.
+- **Safety & how-to modal** (`#noseSafety`, above the overlay).
+  Persisted `data.settings.noseSafetyAckAt` (epoch ms, null default).
+  Enabling Nose Mode with no ack, or an ack older than 30 days, shows
+  the modal first; acknowledging stamps the ack and proceeds into
+  Nose Mode. Three pages with dot indicators and Back/Next:
+  1. *Use Nose Mode safely* — the plain safety/liability bullets
+     (flat stable phone, light taps, neutral neck, stop on
+     pain/dizziness/strain, named risks, not medical advice, no use
+     with neck/spine/facial conditions, use at own risk, Curiouser
+     LLC / Ten Thousand Things not liable).
+  2. *How it works* — a looping pure-CSS demo (a nose dot taps a pad
+     in rhythm, the counter flips 0→1, a lock bar refills) plus the
+     three short how-it-works lines.
+  3. *Your controls* — one line each for the time lock slider, the
+     Decrease time lock button, the speech toggle, target chips, and
+     the rest timer. Final-page button: "I understand".
+  A ✕ in the corner closes the modal **without** stamping the ack
+  (and without entering Nose Mode), so it is simply offered again
+  next time. A new **"🛟 Safety & how-to"** button next to the Nose
+  Mode toggle reopens the modal anytime; acknowledging from there
+  just closes and re-stamps.
+- **Speech toggle relabeled in words.** The overlay toggle Matt
+  couldn't identify (the 🗣 "Speak 10s" button) now reads
+  "Speak count every 10: on/off", in the overlay and on page 3 of
+  the modal. The top row of overlay buttons now wraps if needed.
+
+New settings keys (same single storage key): `noseDefaultsV2`,
+`noseShowQuickUnlock`, `noseSafetyAckAt`. Sets still go only through
+`logSet()` — unchanged.
+
+## How v2.1 was tested
+
+- Extracted inline `<script>`, `node --check`: syntax OK.
+- Drove the real page in headless Chromium (same cached
+  chrome-headless-shell CDP driver as v2, 420×900): **47/47 checks
+  passed** in one run —
+  - Fresh profile: stored default is 0.5s, slider and readout show
+    0.50s, migration flag set, ack null.
+  - First enable: modal appears (overlay stays closed), pages step
+    1→2→3 with correct Back/Next/"I understand" states and Back
+    navigation; demo elements present; ack stamps, closes, and
+    enters Nose Mode; re-enable skips the modal.
+  - Backdated ack (31 days): modal re-appears on enable; ✕ closes
+    without stamping or entering, and the modal is offered again;
+    acknowledging then enters Nose Mode.
+  - Migration: a profile seeded with stored 1.0s and the flag cleared
+    loads as 0.5s with the flag set; a user-chosen 0.8s survives the
+    next reload (migration ran exactly once).
+  - Decrease button: hidden before any rejection; a too-fast tap
+    reveals it and persists the flag; clicks step 1.0 → 0.85 → … →
+    0.25 with slider and button readouts following, never counting a
+    rep; at 0.25 it is disabled with "Minimum reached" and further
+    clicks are no-ops; after a reload it is visible from the start
+    of the next session.
+  - LOG after 3 paced taps wrote exactly one log entry
+    (`pushups`, 3 reps) and closed the overlay.
+  - "Safety & how-to" button reopens the modal at page 1 without
+    entering Nose Mode; acknowledging there re-stamps and just
+    closes. Speech toggle text verified as "Speak count every 10".
+
+## Gaps not tested
+
+- The CSS demo animation was verified present in the DOM, not
+  visually rendered/frame-checked; the counter flip relies on
+  animating `content` in keyframes (Chromium supports it; elsewhere
+  it degrades to a static "0" while the dot and lock bar still
+  animate).
+- As with v2: audio, vibration, wake lock, speech output, and a real
+  nose tap on a physical phone remain on-device checks. Sync not
+  exercised (shared `logSet()` path, unchanged).
