@@ -128,8 +128,8 @@
   /* ---------- Nose Mode (v2: full-screen takeover) ---------- */
   #noseModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
   #nosePanel{display:none;}
-  #nosePanel.open{display:flex; position:fixed; inset:8px; z-index:95; margin:0;
-    background:var(--card); border:2px solid var(--accent); border-radius:20px;
+  #nosePanel.open{display:flex; position:fixed; inset:0; z-index:95; margin:0;
+    background:var(--card); border:2px solid var(--accent); border-radius:0;
     flex-direction:column; padding:10px; gap:8px; overflow:hidden;
     box-shadow:0 10px 40px rgba(0,0,0,.6);}
   #noseCoolWrap{height:10px; border-radius:5px; background:var(--card2); overflow:hidden; flex:0 0 auto;}
@@ -168,7 +168,7 @@
   #noseControls .btn{margin:0; flex:1;}
   #nosePanel #noseLogBtn{flex:0 0 auto; margin:0;}
   #noseRestBanner{display:none; position:fixed; left:50%; transform:translateX(-50%);
-    bottom:170px; z-index:80; background:var(--card2); color:var(--ink);
+    bottom:248px; z-index:80; background:var(--card2); color:var(--ink);
     border:2px solid var(--accent2); border-radius:999px; padding:8px 8px 8px 20px;
     font-size:17px; font-weight:700; align-items:center; gap:12px;
     box-shadow:0 6px 18px rgba(0,0,0,.5);}
@@ -176,9 +176,9 @@
   #noseRestSkip{border:none; background:var(--accent2); color:#3a2f14; font-weight:800;
     border-radius:999px; padding:8px 16px; font-size:15px; cursor:pointer; min-height:40px;}
   /* ---------- Nose Mode v2.1: Decrease time lock quick button ---------- */
-  #noseUnlockBtn{position:absolute; right:0; top:50%; transform:translateY(-50%); z-index:5;
+  #noseUnlockBtn{position:absolute; right:8px; top:50%; transform:translateY(-50%); z-index:5;
     max-width:118px; padding:14px 10px; background:var(--accent2); color:#3a2f14;
-    border:3px solid #fff; border-right:none; border-radius:14px 0 0 14px;
+    border:3px solid #fff; border-radius:14px;
     font-size:16px; font-weight:800; line-height:1.15; text-align:center; cursor:pointer;
     animation:noseunlockpulse 1.2s ease-in-out infinite;}
   @keyframes noseunlockpulse{0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.85), 0 6px 18px rgba(0,0,0,.45);}
@@ -206,6 +206,7 @@
   .nosesafety-dot.on{background:var(--accent); border-color:var(--accent);}
   .nosesafety-nav{display:flex; gap:8px;}
   .nosesafety-nav .btn{flex:1; margin:0;}
+  .nosesafety-nav .btn[hidden]{display:none;}
   .nosedemo{position:relative; height:150px; border-radius:14px; background:var(--accent);
     border:3px solid #0a2c14; overflow:hidden; margin:12px 0 4px;}
   .nosedemo-nose{position:absolute; left:50%; top:8px; width:34px; height:34px; margin-left:-17px;
