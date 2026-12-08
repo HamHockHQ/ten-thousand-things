@@ -28,9 +28,9 @@ export function NoseSafetyModal({
   const lastPage = PAGE_TITLES.length - 1;
 
   const primaryBtn =
-    "flex items-center justify-center rounded-2xl font-condensed text-xl font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95";
+    "flex min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-2xl px-4 font-condensed text-lg font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95";
   const ghostBtn =
-    "flex items-center justify-center rounded-2xl bg-black/20 px-5 font-condensed text-xl font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95";
+    "flex items-center justify-center whitespace-nowrap rounded-2xl bg-black/20 px-4 font-condensed text-lg font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95";
 
   return (
     <div
@@ -178,7 +178,7 @@ export function NoseSafetyModal({
               type="button"
               aria-label="Next page"
               onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
-              className={`${primaryBtn} h-12 px-6`}
+              className={`${primaryBtn} h-12`}
               style={{ background: on, color: accent }}
             >
               Next
@@ -188,7 +188,7 @@ export function NoseSafetyModal({
               type="button"
               aria-label="I understand — continue to nose mode"
               onClick={onAck}
-              className={`${primaryBtn} h-12 px-5`}
+              className={`${primaryBtn} h-12`}
               style={{ background: on, color: accent }}
             >
               I understand

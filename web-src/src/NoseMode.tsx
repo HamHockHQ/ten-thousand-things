@@ -282,9 +282,9 @@ export function NoseModeOverlay({
       aria-modal="true"
       aria-label={`Nose mode: counting ${exerciseName}. Tap anywhere to count a rep.`}
       onPointerDown={handlePadPointerDown}
-      className={`fixed z-[80] flex flex-col overflow-hidden rounded-[24px] ${ready ? "nose-ready" : ""} ${partyFlash ? "nose-party" : ""}`}
+      className={`fixed z-[80] flex flex-col overflow-hidden ${ready ? "nose-ready" : ""} ${partyFlash ? "nose-party" : ""}`}
       style={{
-        inset: 8,
+        inset: 0,
         background: accent,
         color: on,
         touchAction: "none",
@@ -296,14 +296,16 @@ export function NoseModeOverlay({
         transition: "filter 120ms linear",
       }}
     >
-      {/* Cooldown refill bar */}
-      <div className="absolute inset-x-0 top-0 h-2.5 bg-black/25" aria-hidden>
+      {/* Cooldown refill bar: a floating rounded track, inset from
+          the edges, so it reads as a progress bar on the pad rather
+          than a solid band glued to the top of the screen. */}
+      <div className="absolute inset-x-3 top-2.5 h-2 overflow-hidden rounded-full bg-black/25" aria-hidden>
         <div
-          className="h-full"
+          className="h-full rounded-full"
           style={{
             width: `${phase === "count" ? cooldownFrac * 100 : 100}%`,
             background: on,
-            opacity: 0.9,
+            opacity: 0.85,
           }}
         />
       </div>
@@ -347,7 +349,7 @@ export function NoseModeOverlay({
       <div
         data-nose-control
         onPointerDown={(e) => e.stopPropagation()}
-        className="flex items-start justify-between gap-2 px-4 pb-1 pt-4"
+        className="flex items-start justify-between gap-2 px-4 pb-1 pt-6"
       >
         <div className="min-w-0">
           <p className="flex items-center gap-2 font-condensed text-xl font-bold uppercase leading-none tracking-wide">
