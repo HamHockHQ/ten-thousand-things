@@ -64,7 +64,7 @@ export function NoseSafetyModal({
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3">
           {page === 0 && (
             <ul className="list-disc space-y-2 pl-5 text-[15px] font-medium leading-snug">
-              <li>Put the phone flat and stable on the floor, where your nose lands at the bottom of a rep.</li>
+              <li>Give it a little cushion: rest the phone on a folded towel or T-shirt. A slight give absorbs the tap if you misjudge the distance — much kinder than an unyielding hard surface. Just keep it flat and settled so it doesn't slide or tip mid-set.</li>
               <li>Tap lightly. Never slam, dive, or drop your weight onto the phone.</li>
               <li>Keep your neck neutral — look at the floor, not up at the screen.</li>
               <li>Stop immediately if you feel pain, dizziness, or strain.</li>
