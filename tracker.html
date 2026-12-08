@@ -134,6 +134,11 @@
     box-shadow:0 10px 40px rgba(0,0,0,.6);}
   #noseCoolWrap{height:10px; border-radius:5px; background:var(--card2); overflow:hidden; flex:0 0 auto;}
   #noseCoolFill{height:100%; width:100%; background:var(--accent2); border-radius:5px;}
+  #noseBumpMeterWrap{display:none; position:relative; height:12px; border-radius:6px; background:var(--card2); overflow:hidden; flex:0 0 auto; margin-top:6px;}
+  #noseBumpMeterWrap.show{display:block;}
+  #noseBumpMeterFill{height:100%; width:0%; background:#fff; border-radius:6px;}
+  #noseBumpMeterMark{position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--danger);}
+  #noseBumpNote{font-size:13.5px; color:var(--accent2); font-weight:600; margin-top:6px; line-height:1.35;}
   #noseTopRow{display:flex; gap:8px; flex:0 0 auto; flex-wrap:wrap;}
   #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px; flex:1 1 28%;}
   #nosePad{position:relative; flex:1 1 auto; min-height:0; border-radius:16px;
@@ -145,6 +150,7 @@
   #nosePad.ready{animation:nosepulse 1.6s ease-in-out infinite;}
   @keyframes nosepulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.09);}}
   #nosePad.rejected{background:var(--danger); color:#fff; animation:none; filter:none;}
+  #nosePad.bumpflash{background:var(--accent2); color:#3a2f14; animation:none; filter:none;}
   #nosePad.celebrate{animation:nosecel .5s ease-in-out 3;}
   @keyframes nosecel{0%,100%{filter:brightness(1);}50%{filter:brightness(1.35); background:var(--accent2);}}
   #nosePad:focus-visible{outline:3px solid var(--accent2); outline-offset:3px;}
@@ -409,6 +415,7 @@
       <button class="btn" id="noseHelpBtn">🛟 Safety &amp; how-to</button>
       <div id="nosePanel">
         <div id="noseCoolWrap"><div id="noseCoolFill"></div></div>
+        <div id="noseBumpMeterWrap" aria-hidden="true"><div id="noseBumpMeterFill"></div><div id="noseBumpMeterMark"></div></div>
         <div id="noseTopRow">
           <button class="btn" id="noseSoundBtn" aria-pressed="true">🔊 Sound on</button>
           <button class="btn" id="noseSpeakBtn" aria-pressed="false">🗣 Speak count every 10: off</button>
@@ -417,12 +424,24 @@
         <div id="nosePad" role="button" tabindex="0" aria-label="Nose Mode tap target. Tap to count one rep.">
           <div id="noseCount" aria-live="polite">0</div>
           <div id="nosePadLabel">Tap with your nose to count</div>
-          <div id="nosePadHint">Counting <span id="noseExercise">push-ups</span> · tap to count</div>
+          <div id="nosePadHint">Counting <span id="noseExercise">push-ups</span> · <span id="noseHintVerb">tap</span> to count</div>
           <div id="noseMeta"><span id="noseProgress"></span><span id="nosePace"></span></div>
           <div id="noseTooFast">Too fast!</div>
         </div>
         <button id="noseUnlockBtn" hidden><span id="noseUnlockLabel">Decrease time lock</span><span class="unlockval" id="noseUnlockVal">0.50s</span></button>
         <div class="nosesettings" id="noseSettings">
+          <div class="noserow" style="margin:0 0 8px;"><span class="lbl">Input:</span>
+            <div class="nosechips" id="noseInputChips">
+              <button class="chip" data-input="touch" aria-pressed="true">Touch</button>
+              <button class="chip" data-input="bump" aria-pressed="false">Bump</button>
+              <button class="chip" data-input="both" aria-pressed="false">Both</button>
+            </div>
+          </div>
+          <div id="noseBumpSensRow" hidden>
+            <label for="noseBumpSens">Bump sensitivity <span id="noseBumpSensVal"></span></label>
+            <input type="range" id="noseBumpSens" min="0" max="100" step="1" value="50">
+          </div>
+          <div id="noseBumpNote" hidden></div>
           <label for="noseInterval">Minimum seconds between reps <span id="noseIntervalVal">0.50s</span></label>
           <input type="range" id="noseInterval" min="0.25" max="3" step="0.05" value="0.5">
           <div class="noserow"><span class="lbl">Target:</span>
@@ -751,7 +770,9 @@ function defaultData() {
       noseSound: true,                          // Nose Mode v2: WebAudio bleeps on/off
       noseSpeak10: false,                       // Nose Mode v2: speak the count at every 10 reps
       noseTarget: 0,                            // Nose Mode v2: rep target, 0 = off (else 10/20/30)
-      noseRestSec: 60                           // Nose Mode v2: rest countdown after LOG (30/60/90/120)
+      noseRestSec: 60,                          // Nose Mode v2: rest countdown after LOG (30/60/90/120)
+      noseInputMode: 'touch',                   // Bump mode: counting input — 'touch' | 'bump' | 'both'
+      noseBumpSensitivity: 0.5                  // Bump mode: 0..1, higher = fires on a smaller jostle
     },
     restDates: [],                              // individual rest days, 'YYYY-MM-DD'
     workDates: [],                              // one-off work days that override the weekly rest day
@@ -1320,6 +1341,27 @@ function renderNose() {
     c.setAttribute('aria-pressed', String(+c.dataset.target === target)));
   document.querySelectorAll('#noseRestChips .chip').forEach(c =>
     c.setAttribute('aria-pressed', String(+c.dataset.rest === (+data.settings.noseRestSec || 60))));
+  // Bump mode: input selector, sensitivity, meter visibility, wording.
+  const inputMode = data.settings.noseInputMode || 'touch';
+  document.querySelectorAll('#noseInputChips .chip').forEach(c =>
+    c.setAttribute('aria-pressed', String(c.dataset.input === inputMode)));
+  const bumpOn = inputMode !== 'touch';
+  $('noseBumpSensRow').hidden = !bumpOn;
+  $('noseBumpMeterWrap').classList.toggle('show', bumpOn);
+  const sens = Math.min(1, Math.max(0, +data.settings.noseBumpSensitivity || 0));
+  $('noseBumpSens').value = Math.round(sens * 100);
+  $('noseBumpSensVal').textContent = '· fires at ' + noseBumpThreshold().toFixed(2) + 'g';
+  $('noseBumpMeterMark').style.left = (noseBumpThreshold() / NOSE_BUMP_SCALE * 100) + '%';
+  $('nosePadLabel').textContent = inputMode === 'bump' ? 'Bump the phone to count'
+    : inputMode === 'both' ? 'Tap or bump to count' : 'Tap with your nose to count';
+  $('noseHintVerb').textContent = inputMode === 'bump' ? 'bump the phone'
+    : inputMode === 'both' ? 'tap or bump' : 'tap';
+  // iOS gates motion events behind a per-session permission; a
+  // persisted Bump/Both choice needs one fresh tap to re-arm it.
+  if (bumpOn && typeof DeviceMotionEvent !== 'undefined' &&
+      typeof DeviceMotionEvent.requestPermission === 'function' && !noseBumpGranted) {
+    noseBumpNoteShow('Motion is not active yet — tap Bump or Both again to allow access.');
+  }
 }
 function setNoseMode(on) {
   noseMode = !!on;
@@ -1327,6 +1369,9 @@ function setNoseMode(on) {
     noseCount = 0;               // every session starts at 0 and counts up
     noseLastTap = 0;
     noseTapTimes = [];
+    noseBumpBaseline = null;     // bump detector re-seeds its rest level each session
+    noseBumpArmed = true;
+    $('noseBumpMeterFill').style.width = '0%';
     document.body.style.overflow = 'hidden';
     noseWake(true);
     renderNose();
@@ -1360,10 +1405,12 @@ function noseReject() {
     $('noseTooFast').classList.remove('show');
   }, 200);
 }
-function noseTap() {
-  if (!noseMode) return;
+/* The ONE counting path, shared by pad taps and accelerometer bumps
+   (tones, milestones, target celebration, render). Callers check the
+   shared time lock first: noseLastTap anchors it, so a tap and a bump
+   can never double-count each other inside the lock window. */
+function noseRegisterRep(source) {
   const now = Date.now();
-  if (now - noseLastTap < noseIntervalMs()) { noseReject(); return; }
   noseLastTap = now;
   noseCount += 1;
   noseTapTimes.push(now);
@@ -1378,6 +1425,97 @@ function noseTap() {
     noseChime(3);
     vibrate([40, 60, 40, 60, 40]);
   }
+  if (source === 'bump') {
+    // Distinct amber flash, so a bump count reads differently from a tap.
+    const pad = $('nosePad');
+    pad.classList.remove('bumpflash');
+    void pad.offsetWidth;
+    pad.classList.add('bumpflash');
+    setTimeout(() => pad.classList.remove('bumpflash'), 350);
+  }
+  renderNose();
+}
+
+function noseTap() {
+  if (!noseMode) return;
+  if ((data.settings.noseInputMode || 'touch') === 'bump') return; // Bump-only: pad taps don't count
+  const now = Date.now();
+  if (now - noseLastTap < noseIntervalMs()) { noseReject(); return; }
+  noseRegisterRep('touch');
+}
+
+/* ---------------- Bump counting (accelerometer input) ----------------
+   The phone rests on the floor (a folded shirt gives it a little
+   cushion) and a chest bump jostles it. Detection follows the
+   standard accelerometer rep-counting pattern (magnitude + peak
+   detection + refractory; see notes/nose-mode/RESEARCH.md): vector
+   magnitude against a slow-EMA baseline, a threshold crossing counts
+   through the same path as a tap, and the refractory is the shared
+   time lock. A crossing is consumed (disarm) whether or not it
+   counts; the detector re-arms only once the spike settles below 40%
+   of the threshold, so the jiggle after one bump can't retrigger. */
+let noseBumpBaseline = null;   // EMA of |acceleration| in g; null = unseeded
+let noseBumpArmed = true;
+let noseBumpGranted = false;   // motion access granted (or not needed) this session
+const NOSE_G = 9.80665;
+const NOSE_BUMP_SCALE = 1.6;   // meter display range, in g
+function noseBumpThreshold() {
+  const s = Math.min(1, Math.max(0, +data.settings.noseBumpSensitivity || 0));
+  return 1.5 * Math.pow(0.1, s);   // 1.5g (least sensitive) .. 0.15g (most), geometric steps
+}
+function noseOnMotion(e) {
+  if (!noseMode || (data.settings.noseInputMode || 'touch') === 'touch') return;
+  const a = e.accelerationIncludingGravity || e.acceleration;
+  if (!a || a.x == null || a.y == null || a.z == null) return;
+  if (!noseBumpGranted) {
+    // A real event arrived, so motion access works on this platform
+    // (Chrome resolves 'prompt' yet still delivers events): clear
+    // the re-arm hint renderNose may have shown.
+    noseBumpGranted = true;
+    noseBumpNoteShow(null);
+  }
+  const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) / NOSE_G;
+  if (noseBumpBaseline == null) noseBumpBaseline = mag;
+  noseBumpBaseline += (mag - noseBumpBaseline) * 0.02;   // slow EMA tracks the rest level, not the spike
+  const spike = Math.max(0, mag - noseBumpBaseline);
+  $('noseBumpMeterFill').style.width = Math.min(100, spike / NOSE_BUMP_SCALE * 100) + '%';
+  const thr = noseBumpThreshold();
+  if (noseBumpArmed && spike >= thr) {
+    noseBumpArmed = false;   // consume the crossing even when the lock blocks the count
+    if (Date.now() - noseLastTap >= noseIntervalMs()) noseRegisterRep('bump');
+  }
+  if (spike < thr * 0.4) noseBumpArmed = true;
+}
+window.addEventListener('devicemotion', noseOnMotion);
+
+function noseBumpNoteShow(msg) {
+  const n = $('noseBumpNote');
+  n.textContent = msg || '';
+  n.hidden = !msg;
+}
+async function noseSetInputMode(m) {
+  if (m !== 'touch') {
+    if (typeof DeviceMotionEvent === 'undefined') {
+      // No motion API at all: degrade silently to Touch.
+      data.settings.noseInputMode = 'touch'; saveData(); renderNose(); return;
+    }
+    if (typeof DeviceMotionEvent.requestPermission === 'function' && !noseBumpGranted) {
+      // iOS resolves 'granted'/'denied'; Chrome's newer implementation
+      // resolves 'prompt' while still delivering motion events, so
+      // only an explicit 'denied' (or a thrown error) blocks Bump.
+      let res = null;
+      try { res = await DeviceMotionEvent.requestPermission(); } catch (err) { res = 'denied'; }
+      if (res === 'denied') {
+        data.settings.noseInputMode = 'touch'; saveData(); renderNose();
+        noseBumpNoteShow('Motion access was denied, so Nose Mode is staying on Touch.');
+        return;
+      }
+    }
+    noseBumpGranted = true;   // granted just now, or no permission gate on this platform
+  }
+  noseBumpNoteShow(null);
+  data.settings.noseInputMode = m;
+  saveData();
   renderNose();
 }
 
@@ -1517,6 +1655,15 @@ $('noseInterval').addEventListener('input', e => {
   data.settings.noseIntervalSec = parseFloat(e.target.value);
   saveData();
   $('noseIntervalVal').textContent = (+data.settings.noseIntervalSec).toFixed(2) + 's';
+});
+$('noseInputChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-input]');
+  if (b) noseSetInputMode(b.dataset.input);
+});
+$('noseBumpSens').addEventListener('input', e => {
+  data.settings.noseBumpSensitivity = parseInt(e.target.value, 10) / 100;
+  saveData();
+  renderNose();   // readout + meter marker follow the slider
 });
 $('noseTargetChips').addEventListener('click', e => {
   const b = e.target.closest('[data-target]');
