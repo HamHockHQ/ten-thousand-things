@@ -97,6 +97,15 @@ export interface NoseModeSettings {
   // Bump sensitivity, 0..1: higher fires on a smaller jostle. Mapped
   // to a spike threshold of 1.5g (at 0) down to 0.15g (at 1).
   noseBumpSensitivity: number;
+  // Start delay, whole seconds 0–30: after the user starts a set
+  // (Start button or the start gesture), counting stays OFF for this
+  // long so they can jostle the phone into place — or into a pocket —
+  // and get themselves set before anything can count.
+  noseStartDelaySec: number;
+  // Pocket start gesture: this many rapid taps on the pad (2–6, each
+  // gap <= 400ms) while the pad is waiting starts the session. Made
+  // for tapping a leg over a pocketed phone.
+  noseGestureTaps: number;
 }
 const DEFAULT_NOSE_MODE: NoseModeSettings = {
   minIntervalSec: 0.5,
@@ -109,6 +118,8 @@ const DEFAULT_NOSE_MODE: NoseModeSettings = {
   defaultsV2: false,
   noseInputMode: "touch",
   noseBumpSensitivity: 0.5,
+  noseStartDelaySec: 0,
+  noseGestureTaps: 3,
 };
 interface MuteRow {
   mode: string | null;
@@ -1456,6 +1467,18 @@ export const localActions = {
         Number.isFinite(args.noseBumpSensitivity)
       ) {
         next.noseBumpSensitivity = Math.min(1, Math.max(0, args.noseBumpSensitivity));
+      }
+      if (
+        typeof args.noseStartDelaySec === "number" &&
+        Number.isFinite(args.noseStartDelaySec)
+      ) {
+        next.noseStartDelaySec = Math.min(30, Math.max(0, Math.round(args.noseStartDelaySec)));
+      }
+      if (
+        typeof args.noseGestureTaps === "number" &&
+        Number.isFinite(args.noseGestureTaps)
+      ) {
+        next.noseGestureTaps = Math.min(6, Math.max(2, Math.round(args.noseGestureTaps)));
       }
       // defaultsV2 is deliberately not settable here: it is managed
       // only by the one-time migration in getNoseModeSettings.

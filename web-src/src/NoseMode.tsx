@@ -23,6 +23,12 @@ function vibrate(pattern: number | number[]): void {
 
 const TARGET_OPTIONS = [0, 10, 20, 30];
 const REST_OPTIONS = [30, 60, 90, 120];
+const DELAY_OPTIONS = [0, 3, 5, 10, 15];
+const GESTURE_OPTIONS = [2, 3, 4, 5, 6];
+// Pocket start gesture: taps this close together (ms) belong to the
+// same burst. Generous enough to tap through fabric on a leg,
+// tight enough that normal reps never look like a burst.
+const GESTURE_GAP_MS = 400;
 
 export function NoseModeOverlay({
   exerciseName,
@@ -43,8 +49,13 @@ export function NoseModeOverlay({
   onClose: () => void;
   onOpenSafety: () => void;
 }) {
-  const [phase, setPhase] = useState<"count" | "rest">("count");
+  // Session flow: "wait" (nothing logs; the start gesture or the
+  // Start button arms the session) -> "arm" (start-delay countdown;
+  // inputs ignored while the phone is jostled into place) -> "count"
+  // (live) -> "rest" (after LOG).
+  const [phase, setPhase] = useState<"wait" | "arm" | "count" | "rest">("wait");
   const [count, setCount] = useState(0);
+  const [burst, setBurst] = useState(0); // start-gesture taps so far in this burst
   const [showSettings, setShowSettings] = useState(false);
   const [rejectFlash, setRejectFlash] = useState(false);
   const [partyFlash, setPartyFlash] = useState(false);
@@ -55,6 +66,9 @@ export function NoseModeOverlay({
   const [bumpNote, setBumpNote] = useState<string | null>(null);
 
   const countRef = useRef(0);
+  const armEndsAtRef = useRef(0); // performance.now() when the start-delay countdown ends
+  const burstCountRef = useRef(0);
+  const burstLastRef = useRef(0); // performance.now() of the last start-gesture tap
   const lastTapAtRef = useRef(0); // performance.now() of last COUNTED rep (tap or bump); 0 = none yet
   const sessionStartRef = useRef(0); // first counted tap of this set
   const celebratedRef = useRef(0); // count value the target celebration last fired for
@@ -106,7 +120,19 @@ export function NoseModeOverlay({
     }
   };
   const beepRep = (n: number) => tone(520 + Math.min(n, 40) * 14, 70, "sine", 0.18);
-  const buzzReject = () => tone(110, 150, "square", 0.22);
+  // Start confirmation: a quick rising three-note "got it, we're
+  // starting" — audibly a different animal from the single rep beeps,
+  // so it can be recognized from inside a pocket.
+  const chimeStart = () => {
+    tone(392, 90, "sine", 0.2);
+    tone(523, 90, "sine", 0.2, 85);
+    tone(659, 160, "sine", 0.22, 170);
+  };
+  // Go signal: the countdown is over and counting is live.
+  const chimeGo = () => {
+    tone(784, 110, "sine", 0.22);
+    tone(1175, 220, "sine", 0.22, 105);
+  };
   const chime10 = () => {
     tone(660, 120, "sine", 0.18);
     tone(880, 180, "sine", 0.18, 110);
@@ -141,6 +167,62 @@ export function NoseModeOverlay({
       tone(880, 160, "sine", 0.2);
       tone(880, 220, "sine", 0.2, 200);
       vibrate([60, 60, 120]);
+    }
+  }, [now, phase]);
+
+  // ----- session flow: wait -> arm -> count -----
+  const goLive = (withChime = true) => {
+    // Recalibrate on go: the first motion sample after this seeds
+    // the bump baseline, so whatever position the phone settled into
+    // (floor, cushion, pocket) becomes the rest level and can't
+    // instantly register as a rep.
+    bumpBaselineRef.current = null;
+    bumpArmedRef.current = true;
+    setBumpSpike(0);
+    if (withChime) {
+      chimeGo();
+      vibrate([40, 40, 90]);
+    }
+    setPhase("count");
+  };
+
+  const beginStart = () => {
+    burstCountRef.current = 0;
+    setBurst(0);
+    chimeStart();
+    vibrate(30);
+    const delay = settingsRef.current.noseStartDelaySec;
+    if (delay > 0) {
+      armEndsAtRef.current = performance.now() + delay * 1000;
+      setPhase("arm");
+    } else {
+      goLive(false); // the start chime already fired; don't stack the go chime on it
+    }
+  };
+
+  // Re-arm mid-set (the count is preserved): handy when the phone
+  // needs repositioning between reps.
+  const reArm = () => {
+    const delay = settingsRef.current.noseStartDelaySec;
+    if (delay <= 0) return;
+    chimeStart();
+    armEndsAtRef.current = performance.now() + delay * 1000;
+    setPhase("arm");
+  };
+
+  // Countdown expiry -> go. Also: a stale start-gesture burst fades
+  // so the dots don't promise progress that already expired.
+  useEffect(() => {
+    if (phase === "arm" && now >= armEndsAtRef.current) {
+      goLive();
+    }
+    if (
+      phase === "wait" &&
+      burstCountRef.current > 0 &&
+      now - burstLastRef.current > GESTURE_GAP_MS + 50
+    ) {
+      burstCountRef.current = 0;
+      setBurst(0);
     }
   }, [now, phase]);
 
@@ -199,6 +281,8 @@ export function NoseModeOverlay({
       : 0;
   const restLeftSec =
     phase === "rest" ? Math.max(0, Math.ceil((restEndsAtRef.current - now) / 1000)) : 0;
+  const armLeftSec =
+    phase === "arm" ? Math.max(0, Math.ceil((armEndsAtRef.current - now) / 1000)) : 0;
 
   // The ONE counting path, shared by pad taps and accelerometer
   // bumps (beeps, milestones, target celebration). Callers check the
@@ -233,9 +317,28 @@ export function NoseModeOverlay({
   };
 
   const handlePadPointerDown = (e: ReactPointerEvent) => {
-    if (phase !== "count") return;
-    // Control zones (buttons, slider, chips) never count as reps.
+    // Control zones (buttons, slider, chips) never count as reps —
+    // and never feed the start gesture either.
     if ((e.target as HTMLElement).closest("[data-nose-control]")) return;
+    if (phase === "wait") {
+      // Start gesture: rapid taps in a burst. Each tap gives a soft
+      // tick (pocket feedback — you can hear your progress) and the
+      // burst resets if the taps slow down.
+      const t = performance.now();
+      burstCountRef.current =
+        t - burstLastRef.current <= GESTURE_GAP_MS ? burstCountRef.current + 1 : 1;
+      burstLastRef.current = t;
+      if (burstCountRef.current >= settingsRef.current.noseGestureTaps) {
+        beginStart();
+        return;
+      }
+      setBurst(burstCountRef.current);
+      tone(420 + burstCountRef.current * 70, 50, "sine", 0.1);
+      return;
+    }
+    // "arm" (countdown) and "rest": pad taps are completely ignored —
+    // no reps, no rejections, nothing. Jostle away.
+    if (phase !== "count") return;
     if (settingsRef.current.noseInputMode === "bump") return; // Bump-only: pad taps don't count
     const t = performance.now();
     if (
@@ -248,10 +351,10 @@ export function NoseModeOverlay({
       // still ends when the last counted rep says it should. The
       // first rejection also reveals the quick "Decrease time lock"
       // button, which then stays (persisted in the settings).
+      // Rejections are SILENT: flash only, no buzz, no beep.
       if (!settingsRef.current.showQuickUnlock) {
         onSettingsChange({ showQuickUnlock: true });
       }
-      buzzReject();
       vibrate([35, 40, 35]);
       setRejectFlash(true);
       window.setTimeout(() => setRejectFlash(false), 260);
@@ -369,6 +472,16 @@ export function NoseModeOverlay({
     setBumpSpike(0);
   };
 
+  // Reset / "Another set": back to the waiting state, where the
+  // start gesture applies again.
+  const backToWait = () => {
+    resetSet();
+    burstCountRef.current = 0;
+    burstLastRef.current = 0;
+    setBurst(0);
+    setPhase("wait");
+  };
+
   const undoRep = () => {
     if (countRef.current <= 0) return;
     const n = countRef.current - 1;
@@ -401,7 +514,7 @@ export function NoseModeOverlay({
       data-nose-overlay
       role="dialog"
       aria-modal="true"
-      aria-label={`Nose mode: counting ${exerciseName}. Tap anywhere to count a rep.`}
+      aria-label={`Nose mode: counting ${exerciseName}. Start with rapid taps or the Start button, then count reps.`}
       onPointerDown={handlePadPointerDown}
       className={`fixed z-[80] flex flex-col overflow-hidden ${ready ? "nose-ready" : ""} ${partyFlash ? "nose-party" : ""}`}
       style={{
@@ -412,7 +525,7 @@ export function NoseModeOverlay({
         userSelect: "none",
         WebkitUserSelect: "none",
         cursor: "pointer",
-        filter: ready || phase === "rest" ? "brightness(1)" : "brightness(0.82)",
+        filter: ready || phase !== "count" ? "brightness(1)" : "brightness(0.82)",
         boxShadow: rejectFlash
           ? "inset 0 0 0 8px rgba(220,38,38,0.95)"
           : bumpFlash
@@ -484,9 +597,13 @@ export function NoseModeOverlay({
           <p className="mt-1 text-xs font-semibold uppercase tracking-widest opacity-80">
             {phase === "rest"
               ? "Set logged ✓"
-              : pacePerMin > 0
-                ? `${pacePerMin} reps/min`
-                : "Nose mode"}
+              : phase === "wait"
+                ? "Waiting to start"
+                : phase === "arm"
+                  ? "Get ready…"
+                  : pacePerMin > 0
+                    ? `${pacePerMin} reps/min`
+                    : "Nose mode"}
           </p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -508,6 +625,16 @@ export function NoseModeOverlay({
           >
             ⚙️
           </button>
+          {phase === "count" && settings.noseStartDelaySec > 0 && (
+            <button
+              type="button"
+              aria-label={`Restart the ${settings.noseStartDelaySec}-second start-delay countdown`}
+              onClick={reArm}
+              className={`${controlBtn} h-11 w-11 text-xl`}
+            >
+              ⏱
+            </button>
+          )}
         </div>
       </div>
 
@@ -655,6 +782,63 @@ export function NoseModeOverlay({
               🗣 Speak count every 10
             </button>
           </div>
+          <label
+            className="mt-2 block text-xs font-bold uppercase tracking-widest"
+            htmlFor="nose-delay"
+          >
+            Start delay: {settings.noseStartDelaySec}s — time to stash the phone before counting
+            starts
+          </label>
+          <input
+            id="nose-delay"
+            type="range"
+            min={0}
+            max={30}
+            step={1}
+            value={settings.noseStartDelaySec}
+            onChange={(e) => onSettingsChange({ noseStartDelaySec: parseInt(e.target.value, 10) })}
+            className="mt-1 w-full"
+          />
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {DELAY_OPTIONS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={settings.noseStartDelaySec === s}
+                onClick={() => onSettingsChange({ noseStartDelaySec: s })}
+                className="rounded-full px-3 py-1 text-sm font-bold"
+                style={
+                  settings.noseStartDelaySec === s
+                    ? { background: on, color: accent }
+                    : { background: "rgba(0,0,0,0.25)" }
+                }
+              >
+                {s === 0 ? "Off" : `${s}s`}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-widest">Start taps:</span>
+            {GESTURE_OPTIONS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={settings.noseGestureTaps === n}
+                onClick={() => onSettingsChange({ noseGestureTaps: n })}
+                className="rounded-full px-3 py-1 text-sm font-bold"
+                style={
+                  settings.noseGestureTaps === n
+                    ? { background: on, color: accent }
+                    : { background: "rgba(0,0,0,0.25)" }
+                }
+              >
+                {n}×
+              </button>
+            ))}
+            <span className="text-xs font-semibold opacity-80">
+              rapid taps on the pad start the set — pocket rules
+            </span>
+          </div>
           <div className="mt-2">
             <button
               type="button"
@@ -668,8 +852,51 @@ export function NoseModeOverlay({
         </div>
       )}
 
-      {/* Center: the count (counting) or the rest countdown */}
-      {phase === "count" ? (
+      {/* Center: waiting / countdown / the count / the rest timer */}
+      {phase === "wait" ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <div
+            className="font-condensed font-bold leading-none"
+            style={{ fontSize: "30vw" }}
+            aria-live="polite"
+            aria-label={`Tap ${settings.noseGestureTaps} times fast, or press Start, to begin`}
+          >
+            {settings.noseGestureTaps}×
+          </div>
+          <p className="mt-1 font-condensed text-2xl font-bold uppercase tracking-wide">
+            fast taps to start
+          </p>
+          <div className="mt-3 flex gap-2" aria-hidden>
+            {Array.from({ length: settings.noseGestureTaps }, (_, i) => (
+              <span
+                key={i}
+                className="h-3.5 w-3.5 rounded-full"
+                style={{ background: on, opacity: i < burst ? 1 : 0.3 }}
+              />
+            ))}
+          </div>
+          <p className="mt-3 max-w-[290px] text-sm font-semibold uppercase tracking-widest opacity-80">
+            Pocket rules: tap your leg over the phone — or just hit Start
+          </p>
+        </div>
+      ) : phase === "arm" ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+          <p className="font-condensed text-2xl font-bold uppercase tracking-wide opacity-90">
+            Counting starts in
+          </p>
+          <div
+            className="font-condensed font-bold leading-none"
+            style={{ fontSize: "38vw" }}
+            aria-live="polite"
+            aria-label={`Counting starts in ${armLeftSec} seconds`}
+          >
+            {armLeftSec}
+          </div>
+          <p className="text-sm font-semibold uppercase tracking-widest opacity-80">
+            Nothing counts yet — jostle away, get set
+          </p>
+        </div>
+      ) : phase === "count" ? (
         <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
           <div
             data-nose-count
@@ -719,7 +946,29 @@ export function NoseModeOverlay({
         onPointerDown={(e) => e.stopPropagation()}
         className="flex gap-2 px-4 pb-5 pt-1"
       >
-        {phase === "count" ? (
+        {phase === "wait" || phase === "arm" ? (
+          <>
+            <button
+              type="button"
+              aria-label={
+                phase === "arm" ? "Start counting now, skip the countdown" : "Start counting"
+              }
+              onClick={() => (phase === "arm" ? goLive() : beginStart())}
+              className="flex h-16 flex-1 items-center justify-center rounded-2xl font-condensed text-3xl font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95"
+              style={{ background: on, color: accent }}
+            >
+              {phase === "arm" ? "Start now" : "▶ Start"}
+            </button>
+            <button
+              type="button"
+              aria-label="Exit nose mode"
+              onClick={onClose}
+              className={`${controlBtn} h-16 w-16 text-xl`}
+            >
+              ✕
+            </button>
+          </>
+        ) : phase === "count" ? (
           <>
             <button
               type="button"
@@ -732,8 +981,8 @@ export function NoseModeOverlay({
             </button>
             <button
               type="button"
-              aria-label="Reset count to zero"
-              onClick={resetSet}
+              aria-label="Reset count to zero and go back to the start screen"
+              onClick={backToWait}
               disabled={count === 0}
               className={`${controlBtn} h-16 w-16 text-xl disabled:opacity-40`}
             >
@@ -763,10 +1012,7 @@ export function NoseModeOverlay({
             <button
               type="button"
               aria-label="Start another set"
-              onClick={() => {
-                resetSet();
-                setPhase("count");
-              }}
+              onClick={backToWait}
               className="flex h-16 flex-1 items-center justify-center rounded-2xl font-condensed text-2xl font-bold uppercase tracking-wide transition-transform duration-100 active:scale-95"
               style={{ background: on, color: accent }}
             >

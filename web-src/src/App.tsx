@@ -2908,6 +2908,44 @@ export function App() {
   const otherExercises = exercises.filter((e) => e.slug !== "pushups");
   const pushupsEx = exercises.find((e) => e.slug === "pushups");
   const todayComplete = !data.isRestToday && data.leftToday === 0 && data.todayDone > 0;
+  // Surplus ("banked") math: reps past today's pace target. On a work
+  // day the surplus is todayDone - todayTarget; on a rest day the
+  // target is 0, so everything logged is banked. The relief figure
+  // spreads the surplus over the work days remaining AFTER today
+  // (today itself is already spoken for).
+  const surplus = data.isRestToday
+    ? data.todayDone
+    : Math.max(0, data.todayDone - data.todayTarget);
+  const reliefDays = data.isRestToday
+    ? data.remainingWorkDays
+    : Math.max(0, data.remainingWorkDays - 1);
+  const reliefPerDay = reliefDays > 0 && surplus > 0 ? surplus / reliefDays : 0;
+  const reliefLabel =
+    reliefPerDay >= 10
+      ? `~${Math.round(reliefPerDay)}`
+      : reliefPerDay >= 0.05
+        ? `~${Math.round(reliefPerDay * 10) / 10}`
+        : null;
+  const BANKED_LINES = [
+    `You've banked ${fmt(surplus)} for tomorrow. Future You is already doing a little happy dance.`,
+    `${fmt(surplus)} in the bank. The finish line just got closer, and nobody had to do math but us.`,
+    `Target crushed, plus ${fmt(surplus)} extra for the vault. Somewhere, a couch is jealous.`,
+    `${fmt(surplus)} bonus reps, banked. That's not showing off — that's compound interest.`,
+  ];
+  const dayOfYear = Math.floor(
+    (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000,
+  );
+  const bankedLine = data.isRestToday
+    ? `Rest day, and you still banked ${fmt(surplus)}. Recovery with a bonus round.`
+    : BANKED_LINES[dayOfYear % BANKED_LINES.length];
+  const reliefLine =
+    surplus <= 0
+      ? null
+      : reliefDays <= 0
+        ? "That was the last work day on the calendar — from here, it's all gravy."
+        : reliefLabel !== null
+          ? `Every extra rep today takes ${reliefLabel} push-ups off each of the ${fmt(reliefDays)} work days left. Future You says thanks.`
+          : `Every extra rep today shaves a sliver off each of the ${fmt(reliefDays)} work days left. Slivers add up.`;
   const badges = computeBadges(data);
   const earnedCount = badges.filter((b) => b.earnedDate).length;
 
@@ -3684,11 +3722,15 @@ export function App() {
               ) : (
                 <>
                   <p className="font-condensed text-base font-semibold uppercase tracking-widest text-[var(--dim)]">
-                    Left today
+                    {surplus > 0 ? "Banked today" : "Left today"}
                   </p>
-                  <p className="font-condensed text-[92px] font-bold leading-none">{fmt(data.leftToday)}</p>
+                  <p className="font-condensed text-[92px] font-bold leading-none">
+                    {surplus > 0 ? `+${fmt(surplus)}` : fmt(data.leftToday)}
+                  </p>
                   <p className="mt-1 text-sm text-[var(--dim)]">
-                    {fmt(data.todayDone)} of {fmt(data.todayTarget)} done today
+                    {surplus > 0
+                      ? `${fmt(data.todayDone)} of ${fmt(data.todayTarget)} done — target smashed`
+                      : `${fmt(data.todayDone)} of ${fmt(data.todayTarget)} done today`}
                   </p>
                 </>
               )}
@@ -3719,6 +3761,14 @@ export function App() {
                 </button>
               </div>
             </>
+          )}
+          {surplus > 0 && (
+            <div className="mt-2 text-center">
+              <p className="font-condensed text-lg font-semibold uppercase tracking-wide text-[var(--accent)]">
+                {bankedLine}
+              </p>
+              {reliefLine && <p className="mt-0.5 text-xs text-[var(--dim)]">{reliefLine}</p>}
+            </div>
           )}
         </section>
         )}

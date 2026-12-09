@@ -130,7 +130,7 @@
   #nosePanel{display:none;}
   #nosePanel.open{display:flex; position:fixed; inset:0; z-index:95; margin:0;
     background:var(--card); border:2px solid var(--accent); border-radius:0;
-    flex-direction:column; padding:10px; gap:8px; overflow:hidden;
+    flex-direction:column; padding:10px; gap:8px; overflow-y:auto; overflow-x:hidden;
     box-shadow:0 10px 40px rgba(0,0,0,.6);}
   #noseCoolWrap{height:10px; border-radius:5px; background:var(--card2); overflow:hidden; flex:0 0 auto;}
   #noseCoolFill{height:100%; width:100%; background:var(--accent2); border-radius:5px;}
@@ -141,7 +141,7 @@
   #noseBumpNote{font-size:13.5px; color:var(--accent2); font-weight:600; margin-top:6px; line-height:1.35;}
   #noseTopRow{display:flex; gap:8px; flex:0 0 auto; flex-wrap:wrap;}
   #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px; flex:1 1 28%;}
-  #nosePad{position:relative; flex:1 1 auto; min-height:0; border-radius:16px;
+  #nosePad{position:relative; flex:1 0 auto; min-height:290px; border-radius:16px;
     background:var(--accent); color:#06280f; border:3px solid #0a2c14;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
     touch-action:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
@@ -173,6 +173,8 @@
   #noseControls{display:flex; gap:8px; flex:0 0 auto;}
   #noseControls .btn{margin:0; flex:1;}
   #nosePanel #noseLogBtn{flex:0 0 auto; margin:0;}
+  #nosePanel #noseStartBtn{flex:0 0 auto; margin:0 0 8px;}
+  #noseStateLine{font-size:15px; font-weight:700; margin-top:8px; min-height:20px;}
   #noseRestBanner{display:none; position:fixed; left:50%; transform:translateX(-50%);
     bottom:248px; z-index:80; background:var(--card2); color:var(--ink);
     border:2px solid var(--accent2); border-radius:999px; padding:8px 8px 8px 20px;
@@ -361,6 +363,7 @@
       <div class="bar"><div id="progressFill"></div></div>
       <div class="center muted" id="progressLabel">0%</div>
       <div class="pace" id="paceText"></div>
+      <div class="pace" id="bankedLine" style="display:none"></div>
       <div id="replayWrap"></div>
     </div>
     <div id="rhythmMountT"></div>
@@ -426,6 +429,7 @@
           <div id="nosePadLabel">Tap with your nose to count</div>
           <div id="nosePadHint">Counting <span id="noseExercise">push-ups</span> · <span id="noseHintVerb">tap</span> to count</div>
           <div id="noseMeta"><span id="noseProgress"></span><span id="nosePace"></span></div>
+          <div id="noseStateLine" hidden></div>
           <div id="noseTooFast">Too fast!</div>
         </div>
         <button id="noseUnlockBtn" hidden><span id="noseUnlockLabel">Decrease time lock</span><span class="unlockval" id="noseUnlockVal">0.50s</span></button>
@@ -460,11 +464,32 @@
               <button class="chip" data-rest="120" aria-pressed="false">120s</button>
             </div>
           </div>
+          <div class="noserow"><span class="lbl">Start delay:</span>
+            <div class="nosechips" id="noseDelayChips">
+              <button class="chip" data-delay="0" aria-pressed="true">Off</button>
+              <button class="chip" data-delay="3" aria-pressed="false">3s</button>
+              <button class="chip" data-delay="5" aria-pressed="false">5s</button>
+              <button class="chip" data-delay="10" aria-pressed="false">10s</button>
+              <button class="chip" data-delay="15" aria-pressed="false">15s</button>
+            </div>
+          </div>
+          <label for="noseDelay">Start delay seconds — stash the phone, then counting begins <span id="noseDelayVal">0s</span></label>
+          <input type="range" id="noseDelay" min="0" max="30" step="1" value="0">
+          <div class="noserow"><span class="lbl">Start taps:</span>
+            <div class="nosechips" id="noseGestureChips">
+              <button class="chip" data-taps="2" aria-pressed="false">2×</button>
+              <button class="chip" data-taps="3" aria-pressed="true">3×</button>
+              <button class="chip" data-taps="4" aria-pressed="false">4×</button>
+              <button class="chip" data-taps="5" aria-pressed="false">5×</button>
+              <button class="chip" data-taps="6" aria-pressed="false">6×</button>
+            </div>
+          </div>
         </div>
         <div id="noseControls">
           <button class="btn" id="noseResetBtn">Reset to 0</button>
           <button class="btn danger" id="noseCancelBtn">Cancel</button>
         </div>
+        <button class="btn primary" id="noseStartBtn">▶ Start counting</button>
         <button class="btn primary" id="noseLogBtn">LOG 0 Push-ups</button>
       </div>
       <button class="btn" id="voiceModeBtn" aria-pressed="false" aria-expanded="false">🎤 Voice Mode</button>
@@ -772,7 +797,9 @@ function defaultData() {
       noseTarget: 0,                            // Nose Mode v2: rep target, 0 = off (else 10/20/30)
       noseRestSec: 60,                          // Nose Mode v2: rest countdown after LOG (30/60/90/120)
       noseInputMode: 'touch',                   // Bump mode: counting input — 'touch' | 'bump' | 'both'
-      noseBumpSensitivity: 0.5                  // Bump mode: 0..1, higher = fires on a smaller jostle
+      noseBumpSensitivity: 0.5,                 // Bump mode: 0..1, higher = fires on a smaller jostle
+      noseStartDelaySec: 0,                     // Start delay: seconds (0-30) between starting a set and counting going live
+      noseGestureTaps: 3                        // Pocket start gesture: rapid pad taps (2-6) that start a session from the waiting state
     },
     restDates: [],                              // individual rest days, 'YYYY-MM-DD'
     workDates: [],                              // one-off work days that override the weekly rest day
@@ -1246,6 +1273,74 @@ let noseRestInt = null;
 
 function noseIntervalMs() { return Math.round((+data.settings.noseIntervalSec || 0.5) * 1000); }
 
+/* --- Start flow: waiting -> (start delay countdown) -> live ---
+   The panel opens in a WAITING state where reps never log. A burst
+   of rapid pad taps (the pocket start gesture) or the Start button
+   begins the session: the start chime plays, then — if a start
+   delay is set — a countdown runs with all inputs ignored while
+   the phone is jostled into place, and finally the go chime marks
+   counting live. */
+let noseStarted = false;
+let noseArming = false;
+let noseArmEndsAt = 0;
+let noseArmInt = null;
+let noseBurstN = 0;
+let noseBurstLast = 0;
+const NOSE_GESTURE_GAP_MS = 400;   // max gap between taps of one start-gesture burst
+function noseStartDelayMs() { return Math.round((+data.settings.noseStartDelaySec || 0) * 1000); }
+function noseGestureTaps() { return Math.min(6, Math.max(2, +data.settings.noseGestureTaps || 3)); }
+function noseChimeStart() {
+  noseTone(392, .09, 'sine', .18);
+  noseTone(523, .09, 'sine', .18, .085);
+  noseTone(659, .16, 'sine', .2, .17);
+}
+function noseChimeGo() {
+  noseTone(784, .11, 'sine', .2);
+  noseTone(1175, .22, 'sine', .2, .105);
+}
+function noseBeginStart() {
+  noseBurstN = 0;
+  noseChimeStart();
+  vibrate(30);
+  const d = noseStartDelayMs();
+  if (d > 0) {
+    noseArming = true;
+    noseArmEndsAt = Date.now() + d;
+    renderNose();
+    if (noseArmInt) clearInterval(noseArmInt);
+    noseArmInt = setInterval(noseArmTick, 100);
+    noseArmTick();
+  } else {
+    noseGoLive(false);   // the start chime already fired; don't stack the go chime
+  }
+}
+function noseArmTick() {
+  if (!noseArming) return;
+  const left = Math.max(0, Math.ceil((noseArmEndsAt - Date.now()) / 1000));
+  $('noseCount').textContent = left;
+  if (left <= 0) noseGoLive(true);
+}
+function noseGoLive(withChime) {
+  if (noseArmInt) { clearInterval(noseArmInt); noseArmInt = null; }
+  noseArming = false;
+  noseStarted = true;
+  // Recalibrate on go: the first motion sample from here seeds the
+  // bump baseline, so the settled position (floor, cushion, pocket)
+  // is the rest level and can't instantly count as a rep.
+  noseBumpBaseline = null;
+  noseBumpArmed = true;
+  $('noseBumpMeterFill').style.width = '0%';
+  if (withChime) { noseChimeGo(); vibrate([40, 40, 90]); }
+  renderNose();
+}
+function noseBackToWait() {
+  if (noseArmInt) { clearInterval(noseArmInt); noseArmInt = null; }
+  noseArming = false;
+  noseStarted = false;
+  noseBurstN = 0;
+  noseBurstLast = 0;
+}
+
 /* --- tiny WebAudio bleeps, no assets; all guarded --- */
 let noseAudioCtx = null;
 function noseTone(freq, dur, type, vol, delay) {
@@ -1362,9 +1457,38 @@ function renderNose() {
       typeof DeviceMotionEvent.requestPermission === 'function' && !noseBumpGranted) {
     noseBumpNoteShow('Motion is not active yet — tap Bump or Both again to allow access.');
   }
+  // Start flow display: waiting / countdown state + Start button.
+  const gt = noseGestureTaps();
+  document.querySelectorAll('#noseDelayChips .chip').forEach(c =>
+    c.setAttribute('aria-pressed', String(+c.dataset.delay === (+data.settings.noseStartDelaySec || 0))));
+  document.querySelectorAll('#noseGestureChips .chip').forEach(c =>
+    c.setAttribute('aria-pressed', String(+c.dataset.taps === gt)));
+  $('noseDelay').value = +data.settings.noseStartDelaySec || 0;
+  $('noseDelayVal').textContent = (+data.settings.noseStartDelaySec || 0) + 's';
+  const startBtn = $('noseStartBtn');
+  startBtn.style.display = noseStarted ? 'none' : '';
+  startBtn.textContent = noseArming ? '▶ Start now — skip the countdown' : '▶ Start counting';
+  $('noseLogBtn').style.display = noseStarted ? '' : 'none';
+  const stateLine = $('noseStateLine');
+  if (noseArming) {
+    $('noseCount').textContent = Math.max(0, Math.ceil((noseArmEndsAt - Date.now()) / 1000));
+    $('nosePadLabel').textContent = 'Counting starts in…';
+    stateLine.textContent = 'Nothing counts yet — jostle away, get set';
+    stateLine.hidden = false;
+  } else if (!noseStarted) {
+    $('noseCount').textContent = gt + '×';
+    $('nosePadLabel').textContent = 'fast taps to start';
+    $('noseProgress').textContent = noseBurstN > 0
+      ? '●'.repeat(noseBurstN) + '○'.repeat(Math.max(0, gt - noseBurstN)) : '';
+    stateLine.textContent = 'Pocket rules: tap your leg over the phone — or press Start below';
+    stateLine.hidden = false;
+  } else {
+    stateLine.hidden = true;
+  }
 }
 function setNoseMode(on) {
   noseMode = !!on;
+  noseBackToWait();              // every open starts in the waiting state
   if (noseMode) {
     noseCount = 0;               // every session starts at 0 and counts up
     noseLastTap = 0;
@@ -1385,13 +1509,13 @@ function setNoseMode(on) {
   }
 }
 function noseReject() {
-  // Too-fast tap: flash + buzz, and the cooldown keeps running from
-  // the last COUNTED tap (noseLastTap is deliberately untouched).
+  // Too-fast tap: flash ONLY (rejections are silent — no buzz tone),
+  // and the cooldown keeps running from the last COUNTED tap
+  // (noseLastTap is deliberately untouched).
   const pad = $('nosePad');
   pad.classList.add('rejected');
   $('noseTooFast').classList.add('show');
   vibrate(45);
-  noseTone(140, .13, 'square', .12);
   // v2.1: the first rejection reveals the Decrease time lock button,
   // and it stays revealed for good (persisted across sessions).
   if (!data.settings.noseShowQuickUnlock) {
@@ -1438,6 +1562,18 @@ function noseRegisterRep(source) {
 
 function noseTap() {
   if (!noseMode) return;
+  if (noseArming) return;   // countdown: taps completely ignored
+  if (!noseStarted) {
+    // Waiting state: a burst of rapid taps is the start gesture.
+    // A soft tick per tap is the pocket feedback that it's landing.
+    const now = Date.now();
+    noseBurstN = (now - noseBurstLast <= NOSE_GESTURE_GAP_MS) ? noseBurstN + 1 : 1;
+    noseBurstLast = now;
+    if (noseBurstN >= noseGestureTaps()) { noseBeginStart(); return; }
+    noseTone(420 + noseBurstN * 70, .05, 'sine', .1);
+    renderNose();
+    return;
+  }
   if ((data.settings.noseInputMode || 'touch') === 'bump') return; // Bump-only: pad taps don't count
   const now = Date.now();
   if (now - noseLastTap < noseIntervalMs()) { noseReject(); return; }
@@ -1465,6 +1601,7 @@ function noseBumpThreshold() {
 }
 function noseOnMotion(e) {
   if (!noseMode || (data.settings.noseInputMode || 'touch') === 'touch') return;
+  if (!noseStarted || noseArming) return;   // waiting/countdown: motion never counts
   const a = e.accelerationIncludingGravity || e.acceleration;
   if (!a || a.x == null || a.y == null || a.z == null) return;
   if (!noseBumpGranted) {
@@ -1629,7 +1766,7 @@ document.addEventListener('keydown', e => {
 $('nosePad').addEventListener('contextmenu', e => e.preventDefault());
 /* Overlay controls live outside the pad, and their pointerdowns are
    stopped anyway, so a stray hit on a control can never count a rep. */
-['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn', 'noseUnlockBtn'].forEach(id =>
+['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn', 'noseUnlockBtn', 'noseStartBtn'].forEach(id =>
   $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 $('noseUndoBtn').addEventListener('click', () => {
   if (noseCount <= 0) return;
@@ -1639,7 +1776,11 @@ $('noseUndoBtn').addEventListener('click', () => {
   renderNose();
 });
 $('noseResetBtn').addEventListener('click', () => {
-  noseCount = 0; noseTapTimes = []; noseLastTap = 0; renderNose();
+  noseCount = 0; noseTapTimes = []; noseLastTap = 0; noseBackToWait(); renderNose();
+});
+$('noseStartBtn').addEventListener('click', () => {
+  if (noseArming) noseGoLive(true);
+  else if (!noseStarted) noseBeginStart();
 });
 $('noseCancelBtn').addEventListener('click', () => setNoseMode(false));
 $('noseSoundBtn').addEventListener('click', () => {
@@ -1675,6 +1816,23 @@ $('noseRestChips').addEventListener('click', e => {
   const b = e.target.closest('[data-rest]');
   if (!b) return;
   data.settings.noseRestSec = +b.dataset.rest;
+  saveData(); renderNose();
+});
+$('noseDelayChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-delay]');
+  if (!b) return;
+  data.settings.noseStartDelaySec = +b.dataset.delay;
+  saveData(); renderNose();
+});
+$('noseDelay').addEventListener('input', e => {
+  data.settings.noseStartDelaySec = parseInt(e.target.value, 10);
+  saveData();
+  $('noseDelayVal').textContent = (+data.settings.noseStartDelaySec) + 's';
+});
+$('noseGestureChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-taps]');
+  if (!b) return;
+  data.settings.noseGestureTaps = +b.dataset.taps;
   saveData(); renderNose();
 });
 $('noseLogBtn').addEventListener('click', () => {
@@ -2272,8 +2430,48 @@ function renderToday() {
     }
   }
   const delta = Math.round(total - expected);
-  $('leftToday').textContent = rest ? 'Rest' : leftToday.toLocaleString();
-  $('leftTodayLabel').textContent = rest ? 'Rest day: target 0' : 'Left today (pace target ' + target.toLocaleString() + ')';
+  // Surplus ("banked"): reps past today's pace target. Rest day:
+  // target is 0, so anything logged is banked.
+  const surplus = rest ? today : Math.max(0, today - target);
+  if (rest) {
+    $('leftToday').textContent = 'Rest';
+    $('leftTodayLabel').textContent = 'Rest day: target 0';
+  } else if (surplus > 0) {
+    $('leftToday').textContent = '+' + surplus.toLocaleString();
+    $('leftTodayLabel').textContent = 'Banked today (pace target ' + target.toLocaleString() + ' — crushed)';
+  } else {
+    $('leftToday').textContent = leftToday.toLocaleString();
+    $('leftTodayLabel').textContent = 'Left today (pace target ' + target.toLocaleString() + ')';
+  }
+  const bl = $('bankedLine');
+  if (surplus > 0) {
+    const afterToday = hasRestPlan()
+      ? Math.max(0, remainingWorkDays() - (rest ? 0 : 1))
+      : Math.max(0, remainingCalendarDays() - 1);
+    const relief = afterToday > 0 ? surplus / afterToday : 0;
+    const rLab = relief >= 10 ? '~' + Math.round(relief)
+      : relief >= 0.05 ? '~' + (Math.round(relief * 10) / 10) : null;
+    const unit = hasRestPlan() ? 'work days' : 'days';
+    const BANKED = [
+      'You\'ve banked ' + surplus.toLocaleString() + ' for tomorrow. Future You is already doing a little happy dance.',
+      surplus.toLocaleString() + ' in the bank. The finish line just got closer, and nobody had to do math but us.',
+      'Target crushed, plus ' + surplus.toLocaleString() + ' extra for the vault. Somewhere, a couch is jealous.',
+      surplus.toLocaleString() + ' bonus reps, banked. That\'s not showing off — that\'s compound interest.'
+    ];
+    const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+    const line = rest
+      ? 'Rest day, and you still banked ' + surplus.toLocaleString() + '. Recovery with a bonus round.'
+      : BANKED[doy % BANKED.length];
+    const reliefText = afterToday <= 0
+      ? 'That was the last ' + (hasRestPlan() ? 'work day' : 'day') + ' on the calendar — from here, it\'s all gravy.'
+      : rLab !== null
+        ? 'Every extra rep today takes ' + rLab + ' push-ups off each of the ' + afterToday.toLocaleString() + ' ' + unit + ' left. Future You says thanks.'
+        : 'Every extra rep today shaves a sliver off each of the ' + afterToday.toLocaleString() + ' ' + unit + ' left. Slivers add up.';
+    bl.innerHTML = '🏦 ' + line + '<br><span class="muted" style="font-size:13px">' + reliefText + '</span>';
+    bl.style.display = 'block';
+  } else {
+    bl.style.display = 'none';
+  }
   $('leftChallenge').textContent = leftYear.toLocaleString();
   $('paceNum').textContent = (delta >= 0 ? '+' : '') + delta.toLocaleString();
   if (rest) {
