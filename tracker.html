@@ -128,9 +128,9 @@
   /* ---------- Nose Mode (v2: full-screen takeover) ---------- */
   #noseModeBtn[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f;}
   #nosePanel{display:none;}
-  #nosePanel.open{display:flex; position:fixed; inset:0; z-index:95; margin:0;
+  #nosePanel.open{display:flex; position:fixed; inset:0; height:100dvh; z-index:95; margin:0;
     background:var(--card); border:2px solid var(--accent); border-radius:0;
-    flex-direction:column; padding:10px; gap:8px; overflow-y:auto; overflow-x:hidden;
+    flex-direction:column; padding:10px; gap:8px; overflow:hidden;
     box-shadow:0 10px 40px rgba(0,0,0,.6);}
   #noseCoolWrap{height:10px; border-radius:5px; background:var(--card2); overflow:hidden; flex:0 0 auto;}
   #noseCoolFill{height:100%; width:100%; background:var(--accent2); border-radius:5px;}
@@ -140,8 +140,8 @@
   #noseBumpMeterMark{position:absolute; top:0; bottom:0; width:3px; margin-left:-1px; background:var(--danger);}
   #noseBumpNote{font-size:13.5px; color:var(--accent2); font-weight:600; margin-top:6px; line-height:1.35;}
   #noseTopRow{display:flex; gap:8px; flex:0 0 auto; flex-wrap:wrap;}
-  #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px; flex:1 1 28%;}
-  #nosePad{position:relative; flex:1 0 auto; min-height:290px; border-radius:16px;
+  #noseTopRow .btn{margin:0; min-height:48px; padding:8px; font-size:15px; flex:1 1 22%;}
+  #nosePad{position:relative; flex:1 1 auto; min-height:0; overflow:hidden; border-radius:16px;
     background:var(--accent); color:#06280f; border:3px solid #0a2c14;
     display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
     touch-action:none; -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;
@@ -154,20 +154,28 @@
   #nosePad.celebrate{animation:nosecel .5s ease-in-out 3;}
   @keyframes nosecel{0%,100%{filter:brightness(1);}50%{filter:brightness(1.35); background:var(--accent2);}}
   #nosePad:focus-visible{outline:3px solid var(--accent2); outline-offset:3px;}
-  #noseCount{font-size:clamp(90px, 38vw, 330px); line-height:1; font-weight:800;}
-  #nosePadLabel{font-size:22px; font-weight:700;}
-  #nosePadHint{font-size:15px; font-weight:600; opacity:.8;}
-  #noseMeta{display:flex; gap:16px; font-size:17px; font-weight:700; min-height:22px;}
+  /* Count sized by width AND capped hard: at 38vw on a phone the
+     glyph alone ate most of the pad and shoved the label out of the
+     pad's bottom edge (the reported clipped "PUSH-UPS"). */
+  #noseCount{font-size:clamp(56px, 24vw, 150px); line-height:1; font-weight:800; flex:0 1 auto;}
+  #nosePadLabel{font-size:22px; font-weight:700; flex:0 0 auto; line-height:1.15;}
+  #nosePadHint{font-size:15px; font-weight:600; opacity:.8; flex:0 0 auto; line-height:1.15;}
+  #noseMeta{display:flex; gap:16px; font-size:17px; font-weight:700; min-height:22px; flex:0 0 auto;}
   #noseTooFast{font-size:16px; font-weight:800; color:#fff; background:var(--danger);
     border-radius:999px; padding:4px 14px; visibility:hidden;}
   #noseTooFast.show{visibility:visible;}
   .nosesettings{flex:0 0 auto; background:var(--card2); border:1px solid var(--line);
     border-radius:12px; padding:8px 10px;}
+  /* Settings are COLLAPSED by default (toggled from the top row):
+     the always-visible stack made the panel a long scroll and
+     buried the tap pad. When open, the block scrolls internally. */
+  #noseSettings{display:none;}
+  #noseSettings.open{display:block; flex:0 1 auto; overflow-y:auto; max-height:42vh;}
   .nosesettings label{font-size:14px; font-weight:600; display:flex; justify-content:space-between; gap:10px;}
   .nosesettings input[type=range]{width:100%; height:32px; cursor:pointer;}
   .noserow{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px;}
   .noserow .lbl{font-size:13px; color:var(--muted); font-weight:600;}
-  .nosechips{display:flex; gap:6px;}
+  .nosechips{display:flex; gap:6px; flex-wrap:wrap;}
   .nosechips .chip{min-height:40px; padding:6px 13px; font-size:15px;}
   .nosechips .chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#06280f; font-weight:700;}
   #noseControls{display:flex; gap:8px; flex:0 0 auto;}
@@ -423,6 +431,7 @@
           <button class="btn" id="noseSoundBtn" aria-pressed="true">🔊 Sound on</button>
           <button class="btn" id="noseSpeakBtn" aria-pressed="false">🗣 Speak count every 10: off</button>
           <button class="btn" id="noseUndoBtn">↩ Undo</button>
+          <button class="btn" id="noseSettingsBtn" aria-expanded="false" aria-controls="noseSettings">⚙️ Settings</button>
         </div>
         <div id="nosePad" role="button" tabindex="0" aria-label="Nose Mode tap target. Tap to count one rep.">
           <div id="noseCount" aria-live="polite">0</div>
@@ -1346,8 +1355,13 @@ let noseAudioCtx = null;
 function noseTone(freq, dur, type, vol, delay) {
   if (!data.settings.noseSound) return;
   try {
-    if (!noseAudioCtx) noseAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (noseAudioCtx.state === 'suspended') noseAudioCtx.resume();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;   // no WebAudio on this platform: stay silent, never throw
+    if (!noseAudioCtx) noseAudioCtx = new AC();
+    if (noseAudioCtx.state === 'suspended') {
+      const rp = noseAudioCtx.resume();
+      if (rp && rp.catch) rp.catch(() => {});   // iOS can reject; unhandled it reads as a crash
+    }
     const t0 = noseAudioCtx.currentTime + (delay || 0);
     const o = noseAudioCtx.createOscillator(), g = noseAudioCtx.createGain();
     o.type = type || 'sine'; o.frequency.value = freq;
@@ -1366,6 +1380,8 @@ function noseChime(times) {
 function noseSpeak(text) {
   if (!data.settings.noseSpeak10) return;
   try {
+    if (typeof speechSynthesis === 'undefined' ||
+        typeof SpeechSynthesisUtterance !== 'function') return;
     const u = new SpeechSynthesisUtterance(text);
     u.rate = 1.1;
     speechSynthesis.speak(u);
@@ -1489,6 +1505,8 @@ function renderNose() {
 function setNoseMode(on) {
   noseMode = !!on;
   noseBackToWait();              // every open starts in the waiting state
+  $('noseSettings').classList.remove('open');
+  $('noseSettingsBtn').setAttribute('aria-expanded', 'false');
   if (noseMode) {
     noseCount = 0;               // every session starts at 0 and counts up
     noseLastTap = 0;
@@ -1499,7 +1517,7 @@ function setNoseMode(on) {
     document.body.style.overflow = 'hidden';
     noseWake(true);
     renderNose();
-    $('nosePad').focus({ preventScroll: true });
+    try { $('nosePad').focus({ preventScroll: true }); } catch (e) { $('nosePad').focus(); }
     if (!noseRafId) noseRafId = requestAnimationFrame(noseCoolLoop);
   } else {
     document.body.style.overflow = '';
@@ -1612,10 +1630,12 @@ function noseOnMotion(e) {
     noseBumpNoteShow(null);
   }
   const mag = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) / NOSE_G;
+  if (!isFinite(mag)) return;
   if (noseBumpBaseline == null) noseBumpBaseline = mag;
   noseBumpBaseline += (mag - noseBumpBaseline) * 0.02;   // slow EMA tracks the rest level, not the spike
   const spike = Math.max(0, mag - noseBumpBaseline);
-  $('noseBumpMeterFill').style.width = Math.min(100, spike / NOSE_BUMP_SCALE * 100) + '%';
+  const bumpFill = $('noseBumpMeterFill');
+  if (bumpFill) bumpFill.style.width = Math.min(100, spike / NOSE_BUMP_SCALE * 100) + '%';
   const thr = noseBumpThreshold();
   if (noseBumpArmed && spike >= thr) {
     noseBumpArmed = false;   // consume the crossing even when the lock blocks the count
@@ -1755,6 +1775,10 @@ $('noseSafetyClose').addEventListener('click', () => {
   noseSafetyHide();
 });
 $('noseUnlockBtn').addEventListener('click', noseDecreaseLock);
+$('noseSettingsBtn').addEventListener('click', () => {
+  const open = $('noseSettings').classList.toggle('open');
+  $('noseSettingsBtn').setAttribute('aria-expanded', String(open));
+});
 $('nosePad').addEventListener('pointerdown', e => { e.preventDefault(); noseTap(); });
 $('nosePad').addEventListener('keydown', e => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); noseTap(); }
@@ -1766,7 +1790,7 @@ document.addEventListener('keydown', e => {
 $('nosePad').addEventListener('contextmenu', e => e.preventDefault());
 /* Overlay controls live outside the pad, and their pointerdowns are
    stopped anyway, so a stray hit on a control can never count a rep. */
-['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn', 'noseUnlockBtn', 'noseStartBtn'].forEach(id =>
+['noseTopRow', 'noseSettings', 'noseControls', 'noseLogBtn', 'noseUnlockBtn', 'noseStartBtn', 'noseSettingsBtn'].forEach(id =>
   $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 $('noseUndoBtn').addEventListener('click', () => {
   if (noseCount <= 0) return;

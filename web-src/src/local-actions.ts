@@ -107,7 +107,7 @@ export interface NoseModeSettings {
   // for tapping a leg over a pocketed phone.
   noseGestureTaps: number;
 }
-const DEFAULT_NOSE_MODE: NoseModeSettings = {
+export const DEFAULT_NOSE_MODE: NoseModeSettings = {
   minIntervalSec: 0.5,
   sound: true,
   speakEvery10: false,

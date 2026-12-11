@@ -92,7 +92,12 @@ export function NoseModeOverlay({
       if (!AC) return null;
       audioCtxRef.current ??= new AC();
       if (audioCtxRef.current.state === "suspended") {
-        void audioCtxRef.current.resume();
+        // resume() returns a promise; on iOS it can REJECT (autoplay
+        // policy / interrupted state). `void` alone leaves that as an
+        // unhandled rejection, which surfaces as a console error and
+        // can look like a crash — swallow it explicitly.
+        const p = audioCtxRef.current.resume();
+        if (p) p.catch(() => {});
       }
       return audioCtxRef.current;
     } catch {
@@ -147,12 +152,29 @@ export function NoseModeOverlay({
     try {
       const synth = window.speechSynthesis;
       if (!synth) return;
+      // Some webviews expose speechSynthesis but not the utterance
+      // constructor; constructing undefined would throw (caught, but
+      // bail cleanly instead).
+      if (typeof window.SpeechSynthesisUtterance !== "function") return;
       synth.cancel();
-      synth.speak(new SpeechSynthesisUtterance(text));
+      synth.speak(new window.SpeechSynthesisUtterance(text));
     } catch {
       // Speech is optional garnish.
     }
   };
+
+  // ----- timeouts: tracked so unmount never leaves a setState behind -----
+  const timersRef = useRef<number[]>([]);
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, []);
 
   // ----- tick: drives the cooldown bar, pace readout, and rest timer -----
   useEffect(() => {
@@ -307,12 +329,12 @@ export function NoseModeOverlay({
       chimeTarget();
       vibrate([50, 60, 50, 60, 140]);
       setPartyFlash(true);
-      window.setTimeout(() => setPartyFlash(false), 1900);
+      later(() => setPartyFlash(false), 1900);
     }
     if (source === "bump") {
       // Distinct amber flash, so a bump count reads differently from a tap.
       setBumpFlash(true);
-      window.setTimeout(() => setBumpFlash(false), 350);
+      later(() => setBumpFlash(false), 350);
     }
   };
 
@@ -357,7 +379,7 @@ export function NoseModeOverlay({
       }
       vibrate([35, 40, 35]);
       setRejectFlash(true);
-      window.setTimeout(() => setRejectFlash(false), 260);
+      later(() => setRejectFlash(false), 260);
     }
   };
 
@@ -457,7 +479,7 @@ export function NoseModeOverlay({
     if (next >= cur) return;
     onSettingsChange({ minIntervalSec: next });
     setLockFlash(next);
-    window.setTimeout(() => setLockFlash(null), 1400);
+    later(() => setLockFlash(null), 1400);
     tone(500, 60, "sine", 0.12);
   };
 
@@ -519,6 +541,10 @@ export function NoseModeOverlay({
       className={`fixed z-[80] flex flex-col overflow-hidden ${ready ? "nose-ready" : ""} ${partyFlash ? "nose-party" : ""}`}
       style={{
         inset: 0,
+        // Cap at the dynamic viewport height: on iOS Safari 100vh
+        // includes the area under the browser chrome, which pushed
+        // the bottom controls (and the pad) off-screen.
+        maxHeight: "100dvh",
         background: accent,
         color: on,
         touchAction: "none",
@@ -669,7 +695,12 @@ export function NoseModeOverlay({
         <div
           data-nose-control
           onPointerDown={(e) => e.stopPropagation()}
-          className="mx-4 rounded-2xl bg-black/20 p-3"
+          // The settings strip is tall; the overlay itself is
+          // overflow-hidden, so an uncapped strip shoved the pad
+          // center and the bottom controls off the screen. Cap it
+          // and let IT scroll instead.
+          className="mx-4 min-h-0 shrink overflow-y-auto rounded-2xl bg-black/20 p-3"
+          style={{ maxHeight: "38vh" }}
         >
           <label className="block text-xs font-bold uppercase tracking-widest" htmlFor="nose-interval">
             Minimum seconds between reps: {settings.minIntervalSec.toFixed(2)}s
@@ -854,10 +885,10 @@ export function NoseModeOverlay({
 
       {/* Center: waiting / countdown / the count / the rest timer */}
       {phase === "wait" ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 text-center">
           <div
             className="font-condensed font-bold leading-none"
-            style={{ fontSize: "30vw" }}
+            style={{ fontSize: "min(30vw, 24vh)" }}
             aria-live="polite"
             aria-label={`Tap ${settings.noseGestureTaps} times fast, or press Start, to begin`}
           >
@@ -880,13 +911,13 @@ export function NoseModeOverlay({
           </p>
         </div>
       ) : phase === "arm" ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 text-center">
           <p className="font-condensed text-2xl font-bold uppercase tracking-wide opacity-90">
             Counting starts in
           </p>
           <div
             className="font-condensed font-bold leading-none"
-            style={{ fontSize: "38vw" }}
+            style={{ fontSize: "min(38vw, 34vh)" }}
             aria-live="polite"
             aria-label={`Counting starts in ${armLeftSec} seconds`}
           >
@@ -897,11 +928,11 @@ export function NoseModeOverlay({
           </p>
         </div>
       ) : phase === "count" ? (
-        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 text-center">
           <div
             data-nose-count
             className="nose-count font-condensed font-bold leading-none"
-            style={{ fontSize: "38vw" }}
+            style={{ fontSize: "min(38vw, 34vh)" }}
             aria-live="polite"
             aria-label={`${count} reps counted`}
           >
@@ -923,13 +954,13 @@ export function NoseModeOverlay({
           )}
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden px-4 text-center">
           <p className="font-condensed text-2xl font-bold uppercase tracking-wide opacity-90">
             Rest — nice set!
           </p>
           <div
             className="font-condensed font-bold leading-none"
-            style={{ fontSize: "38vw" }}
+            style={{ fontSize: "min(38vw, 34vh)" }}
             aria-live="polite"
           >
             {restLeftSec}
@@ -944,7 +975,7 @@ export function NoseModeOverlay({
       <div
         data-nose-control
         onPointerDown={(e) => e.stopPropagation()}
-        className="flex gap-2 px-4 pb-5 pt-1"
+        className="flex shrink-0 gap-2 px-4 pb-5 pt-1"
       >
         {phase === "wait" || phase === "arm" ? (
           <>

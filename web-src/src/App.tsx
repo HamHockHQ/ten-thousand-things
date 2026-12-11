@@ -5,7 +5,7 @@ import { FIELDS } from "./fields";
 import { api, type ApiResponse } from "./api";
 import { NoseModeOverlay } from "./NoseMode";
 import { NoseSafetyModal } from "./NoseSafetyModal";
-import type { NoseModeSettings } from "./local-actions";
+import { DEFAULT_NOSE_MODE, type NoseModeSettings } from "./local-actions";
 
 // Form inputs take their limits (min/max/maxLength) from the action
 // request schemas, so the page and the server can never disagree.
@@ -5618,12 +5618,15 @@ export function App() {
       {/* NOSE MODE — full-screen tap pad for the selected exercise.
           Logs through doLogSet, the same path as the dial, so undo,
           celebrations, and weighted-set handling all apply. */}
-      {noseOpen && selected && noseSettingsQ.data && (
+      {/* Fall back to the defaults if the settings query has not
+          landed (or failed): gating the overlay on query data made
+          tapping "Nose" silently do nothing, which reads as a crash. */}
+      {noseOpen && selected && (
         <NoseModeOverlay
           exerciseName={selected.name}
           accent={exerciseTheme(selected).accent}
           on={exerciseTheme(selected).on}
-          settings={noseSettingsQ.data}
+          settings={noseSettingsQ.data ?? DEFAULT_NOSE_MODE}
           onSettingsChange={(patch) => setNoseSettingsM.mutate(patch)}
           onLog={(reps) => doLogSet({ reps, exercise: selected.slug })}
           onClose={() => setNoseOpen(false)}
