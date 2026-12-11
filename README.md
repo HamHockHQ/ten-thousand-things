@@ -49,6 +49,18 @@ No install works for you? [PROMPT.md](PROMPT.md) also contains the complete long
 - **Progress:** max-set records and graphs, daily/weekly analytics, streaks, badges, "Shake It Up" random mini-challenges
 - **Export / Import (JSON)** so your history is yours to back up and move
 
+## Visual reference — screenshots of every screen
+
+Building a copy with an AI? Have it look at the pictures, not just the
+text. [`docs/screenshots/`](docs/screenshots/INDEX.md) holds
+phone-size (390×844) screenshots of **every screen** — the log dial,
+Today with banked reps, Nose Mode (waiting, counting, countdown,
+settings, safety modal), Voice Mode, Camera Coach, the demo tour, the
+celebration — each with the layout rules an AI must reproduce (pad
+label fully inside the pad, settings collapsed behind a gear, modal
+buttons always reachable). Start with
+[`docs/screenshots/INDEX.md`](docs/screenshots/INDEX.md).
+
 ## Files in this repo
 
 | File | What it is |
@@ -57,6 +69,7 @@ No install works for you? [PROMPT.md](PROMPT.md) also contains the complete long
 | `PROMPT.md` | The complete one-prompt build spec (v6) + the short bootstrap prompt |
 | `tracker.html` | The full standalone tracker — open it and log; data lives in your browser |
 | `index.html` | The demo / get-a-copy page (sample data; for trying and sharing) |
+| `docs/screenshots/` | Screenshot gallery of every screen (390×844) + `INDEX.md` layout rules — the visual reference for AI builds |
 
 ## Buy me a smoothie 🥤
 
