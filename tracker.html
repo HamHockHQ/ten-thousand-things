@@ -45,7 +45,7 @@
   #cogPanel input[type=radio]{width:22px; height:22px; margin-top:1px; accent-color:var(--accent);}
   #cogPanel .hint{display:block; color:var(--muted); font-size:13px; margin-top:2px;}
   /* exercise swipe row: favorites first, horizontal scroll */
-  .exrow{display:flex; gap:8px; overflow-x:auto; padding:4px 2px 10px; flex-wrap:nowrap;
+  .exrow{display:flex; gap:8px; overflow-x:auto; padding:4px 2px 10px; flex-wrap:wrap;
     -webkit-overflow-scrolling:touch; scrollbar-width:none;}
   .exrow::-webkit-scrollbar{display:none;}
   .exchip{flex:0 0 auto; display:flex; align-items:stretch; border:1px solid var(--line);
@@ -332,7 +332,7 @@
   @keyframes armpumpR{from{transform:rotate(0deg);} to{transform:rotate(7deg);}}
 
   /* ---------- Floating Home + tab bar ---------- */
-  #homeBtn{position:fixed; right:16px; bottom:96px; z-index:60;
+  #homeBtn{display:block; margin:16px 16px 0 auto;
     background:var(--accent); color:#06280f; border:none; border-radius:999px;
     padding:15px 20px; font-size:18px; font-weight:800; min-height:56px; min-width:110px;
     box-shadow:0 6px 18px rgba(0,0,0,.55); cursor:pointer;}
