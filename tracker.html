@@ -1338,6 +1338,7 @@ function noseGoLive(withChime) {
   // is the rest level and can't instantly count as a rep.
   noseBumpBaseline = null;
   noseBumpArmed = true;
+  noseGrabReset();
   $('noseBumpMeterFill').style.width = '0%';
   if (withChime) { noseChimeGo(); vibrate([40, 40, 90]); }
   renderNose();
@@ -1513,6 +1514,7 @@ function setNoseMode(on) {
     noseTapTimes = [];
     noseBumpBaseline = null;     // bump detector re-seeds its rest level each session
     noseBumpArmed = true;
+    noseGrabReset();
     $('noseBumpMeterFill').style.width = '0%';
     document.body.style.overflow = 'hidden';
     noseWake(true);
@@ -1556,6 +1558,7 @@ function noseRegisterRep(source) {
   noseLastTap = now;
   noseCount += 1;
   noseTapTimes.push(now);
+  if (source === 'bump') noseBumpRepTimes.push(now);   // Grab Guard bookkeeping
   vibrate(12);
   noseTone(520 + Math.min(noseCount, 40) * 8, .07, 'sine', .15); // pitch rises with the count
   if (noseCount % 10 === 0) { noseChime(1); noseSpeak(String(noseCount)); }
@@ -1617,6 +1620,95 @@ function noseBumpThreshold() {
   const s = Math.min(1, Math.max(0, +data.settings.noseBumpSensitivity || 0));
   return 1.5 * Math.pow(0.1, s);   // 1.5g (least sensitive) .. 0.15g (most), geometric steps
 }
+
+/* ---------------- Grab Guard (pocket-extraction filter) ----------------
+   With the phone in a pocket, Bump Mode cannot tell a push-up jolt from
+   the jolts of pulling the phone out to stop the set, and the grab used
+   to add 3-4 phantom reps. Magnitude alone cannot separate them, but
+   rotation can: a pocketed phone barely rotates during push-ups, while
+   grabbing it and turning it to face you is a fast, sustained rotation.
+   So devicemotion's rotationRate (ignored by the original detector)
+   gates counting: past 130 deg/s the set is frozen, bump reps fired in
+   the 900 ms before the freeze are rolled back (the grab's first jolt
+   can land before the rotation registers), and the freeze lifts only
+   after 900 ms of low rotation AND a settled spike. Freeze windows are
+   remembered as suspect intervals (windows under 2.5 s apart merge into
+   one grab), and LOG sweeps any bump rep inside one that the live
+   rollback missed. If the platform never reports rotationRate, LOG
+   falls back to trimming bump reps from the final 3 s before the tap.
+   Touch reps are never rolled back, swept, or trimmed.
+   Validated against a faithful port of this detector over 1,800
+   synthetic pocket sessions (6 scenarios x 300): the unguarded detector
+   added 3.13 phantom reps per set (p95 5); the guard added 0.00 and
+   lost at most 1 real rep in 1 session. Harness: bump-pocket-fix/. */
+let noseBumpRepTimes = [];        // ts of bump-sourced reps this session
+let noseGrabFrozen = false;       // counting frozen: the phone is being handled
+let noseGrabQuietSince = null;    // freeze-exit timer: when quiet last began
+let noseGrabSawRotation = false;  // any usable rotationRate sample this session
+let noseGrabIntervals = [];       // suspect windows {from, to}: grabs, for the LOG sweep
+const NOSE_GRAB_ROT_HI = 130;     // deg/s: rotation past this = the phone is being grabbed
+const NOSE_GRAB_ROT_LO = 40;      // deg/s: freeze lifts only below this
+const NOSE_GRAB_QUIET_MS = 900;   // still time needed to leave a freeze
+const NOSE_GRAB_ROLLBACK_MS = 900;
+const NOSE_GRAB_MERGE_MS = 2500;  // freeze windows closer than this are one grab
+const NOSE_GRAB_TRIM_MS = 3000;   // no-rotation fallback trim window before LOG
+function noseGrabReset() {
+  noseBumpRepTimes = [];
+  noseGrabFrozen = false;
+  noseGrabQuietSince = null;
+  noseGrabSawRotation = false;
+  noseGrabIntervals = [];
+}
+function noseGrabRemoveRep(ts) {
+  const i = noseTapTimes.lastIndexOf(ts);
+  if (i >= 0) noseTapTimes.splice(i, 1);
+  if (noseCount > 0) noseCount -= 1;
+}
+function noseGrabRollback(now) {
+  let removed = 0;
+  while (noseBumpRepTimes.length &&
+         noseBumpRepTimes[noseBumpRepTimes.length - 1] >= now - NOSE_GRAB_ROLLBACK_MS) {
+    noseGrabRemoveRep(noseBumpRepTimes.pop());
+    removed++;
+  }
+  if (removed) {
+    noseLastTap = noseTapTimes.length ? noseTapTimes[noseTapTimes.length - 1] : 0;
+    noseBumpNoteShow('Grab guard: ignored ' + removed + ' rep' + (removed === 1 ? '' : 's') + ' from grabbing the phone.');
+    renderNose();
+  }
+}
+function noseGrabSweep() {
+  // LOG backstop: drop bump reps inside a suspect grab window that the
+  // live rollback missed (a grab with a still pause can re-fire between
+  // freezes). With no rotation data all session, trim the last 3 s.
+  let removed = 0;
+  if (noseGrabIntervals.length) {
+    const merged = [];
+    for (const iv of noseGrabIntervals) {
+      const last = merged[merged.length - 1];
+      if (last && iv.from - last.to <= NOSE_GRAB_MERGE_MS) last.to = Math.max(last.to, iv.to);
+      else merged.push({ from: iv.from, to: iv.to });
+    }
+    const kept = [];
+    for (const ts of noseBumpRepTimes) {
+      if (merged.some(iv => ts >= iv.from && ts <= iv.to)) { noseGrabRemoveRep(ts); removed++; }
+      else kept.push(ts);
+    }
+    noseBumpRepTimes = kept;
+  } else if (!noseGrabSawRotation) {
+    const cutoff = Date.now() - NOSE_GRAB_TRIM_MS;
+    while (noseBumpRepTimes.length && noseBumpRepTimes[noseBumpRepTimes.length - 1] > cutoff) {
+      noseGrabRemoveRep(noseBumpRepTimes.pop());
+      removed++;
+    }
+  }
+  if (removed) {
+    noseLastTap = noseTapTimes.length ? noseTapTimes[noseTapTimes.length - 1] : 0;
+    noseBumpNoteShow('Grab guard: removed ' + removed + ' grab rep' + (removed === 1 ? '' : 's') + ' before logging.');
+    renderNose();
+  }
+}
+
 function noseOnMotion(e) {
   if (!noseMode || (data.settings.noseInputMode || 'touch') === 'touch') return;
   if (!noseStarted || noseArming) return;   // waiting/countdown: motion never counts
@@ -1637,9 +1729,33 @@ function noseOnMotion(e) {
   const bumpFill = $('noseBumpMeterFill');
   if (bumpFill) bumpFill.style.width = Math.min(100, spike / NOSE_BUMP_SCALE * 100) + '%';
   const thr = noseBumpThreshold();
+  const now = Date.now();
+  // Grab Guard: rotation gates counting (see the block comment above).
+  const rr = e.rotationRate;
+  let rot = null;
+  if (rr && rr.alpha != null && rr.beta != null && rr.gamma != null) {
+    const r = Math.sqrt(rr.alpha * rr.alpha + rr.beta * rr.beta + rr.gamma * rr.gamma);
+    if (isFinite(r)) { rot = r; noseGrabSawRotation = true; }
+  }
+  if (!noseGrabFrozen && rot != null && rot > NOSE_GRAB_ROT_HI) {
+    noseGrabFrozen = true;
+    noseGrabQuietSince = null;
+    noseGrabIntervals.push({ from: now - NOSE_GRAB_ROLLBACK_MS, to: now });
+    noseGrabRollback(now);
+  }
+  if (noseGrabFrozen) {
+    const iv = noseGrabIntervals[noseGrabIntervals.length - 1];
+    if (iv) iv.to = now;
+    if (spike < thr * 0.4) noseBumpArmed = true;   // settle while frozen, so exit can't instantly retrigger
+    if ((rot == null || rot < NOSE_GRAB_ROT_LO) && spike < thr * 0.4) {
+      if (noseGrabQuietSince == null) noseGrabQuietSince = now;
+      if (now - noseGrabQuietSince >= NOSE_GRAB_QUIET_MS) { noseGrabFrozen = false; noseGrabQuietSince = null; }
+    } else noseGrabQuietSince = null;
+    return;   // frozen: the baseline kept tracking above, but nothing counts
+  }
   if (noseBumpArmed && spike >= thr) {
     noseBumpArmed = false;   // consume the crossing even when the lock blocks the count
-    if (Date.now() - noseLastTap >= noseIntervalMs()) noseRegisterRep('bump');
+    if (now - noseLastTap >= noseIntervalMs()) noseRegisterRep('bump');
   }
   if (spike < thr * 0.4) noseBumpArmed = true;
 }
@@ -1795,12 +1911,13 @@ $('nosePad').addEventListener('contextmenu', e => e.preventDefault());
 $('noseUndoBtn').addEventListener('click', () => {
   if (noseCount <= 0) return;
   noseCount -= 1;
-  noseTapTimes.pop();
+  const undone = noseTapTimes.pop();
+  if (noseBumpRepTimes.length && noseBumpRepTimes[noseBumpRepTimes.length - 1] === undone) noseBumpRepTimes.pop();
   noseLastTap = noseTapTimes.length ? noseTapTimes[noseTapTimes.length - 1] : 0;
   renderNose();
 });
 $('noseResetBtn').addEventListener('click', () => {
-  noseCount = 0; noseTapTimes = []; noseLastTap = 0; noseBackToWait(); renderNose();
+  noseCount = 0; noseTapTimes = []; noseLastTap = 0; noseGrabReset(); noseBackToWait(); renderNose();
 });
 $('noseStartBtn').addEventListener('click', () => {
   if (noseArming) noseGoLive(true);
@@ -1860,6 +1977,7 @@ $('noseGestureChips').addEventListener('click', e => {
   saveData(); renderNose();
 });
 $('noseLogBtn').addEventListener('click', () => {
+  noseGrabSweep();               // Grab Guard backstop before the count is read
   const reps = noseCount;
   if (!reps) { toast('Tap the big pad to count some reps first'); return; }
   setNoseMode(false);            // resets the session count to 0

@@ -22,6 +22,14 @@ No coding needed. Your numbers stay in your own copy, private to you.
 - **Join Muse:** https://muse.ai/join — redeem invite code **A6W679** in Settings within 48 hours of joining and both sides get 1 billion Muse tokens
 - **Tip jar (optional, never required):** https://ko-fi.com/tenthousandthings
 
+## Reference docs in this repo (for builders who want the exact numbers)
+
+The prompt below is self-contained — none of these are required to build from it. They exist so a copy can match the original's behavior exactly, not just its design:
+
+- **`docs/SYNC.md`** — the app build's sync contract: endpoints, payload shapes, the mint-once identity rule, pull-side dedupe, deletion tombstones, the write-only token, and what a replacement sync worker must implement.
+- **`docs/LEARN-MODE-CONSTANTS.md`** — every Learn Mode tuning constant: the 9 channels and their weights, DTW band and cycle length, the threshold calibration formula and reject tightening, the streaming matcher's parameters, and the bump-fallback numbers. (Trained templates themselves are personal data and are never in the repo; new copies train their own from these constants.)
+- **`GRAB_GUARD_BUILD_NOTE.md`** — the standalone build's current addition: the rotation-gated pocket filter for Bump Mode, with its constants and validation results.
+
 ## How to use it
 
 1. Copy the entire prompt in the code block below, from `Build me a personal push-up challenge tracker` to the end of the block.
