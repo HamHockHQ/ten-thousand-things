@@ -2,7 +2,8 @@
 
 Phone-size screenshots (**390×844**, exactly) of every screen in Ten
 Thousand Things, captured December 11, 2026 from the fixed builds
-(Nose Mode fix `df40fc1`). An AI or person copying this project should
+(Nose Mode fix `df40fc1`); shots 24–26 added December 20, 2026
+from sample data (see their rows). An AI or person copying this project should
 work from these images together with `PROMPT.md`: the prompt carries
 the behavior spec, these shots carry the layout truth.
 
@@ -41,6 +42,10 @@ Where a screen exists on only one surface, the surface column says so.
 | 21 | `21-app-today.png` | Today tab — ring, rest-day card, rhythm | app only | Big ring: "LEFT TODAY" + giant remaining count + "N of M done today" inside/under the ring. Target explainer sentence below. REST DAY card with a toggle (off here). Check-in rhythm card follows. |
 | 22 | `22-app-rewards.png` | Today tab — tips + rewards panel + streak cards | app only | Tip cards with a "Why this tip" evidence line. REWARDS panel as a collapsible card ("LIVE NOW" badge) — in a personalized copy this panel carries that user's own invite/tip placeholders, or is omitted entirely. Streak and max-set cards side by side below. |
 | 23 | `23-app-celebration.png` | Celebration overlay — goal crushed | app only | Fires once when the day's target is hit: confetti, the smoothie-cup mascot, "GOAL CRUSHED!", the day's numbers, and two buttons — BACK TO IT / SEE TODAY'S RING. Overlay covers the screen but the tab bar stays reachable. |
+
+| 24 | `24-learn-mode.png` | Learn Mode — template library + gyro review | app only | Full-screen overlay. Exercise banner on top; template library cards (name, placement, trained/empty state), exactly one ACTIVE template with a Start Workout button; Train / Make active on the others; preset names offered (Quick reps, Weighted vest). Gyro review card below: accel + gyro lanes on one timeline, confirmed-rep count. Sample templates only (the three starter names) — no trained signature data. Rendered from the PROMPT.md spec in the app theme on sample data, since Learn Mode exists only in the live build whose library is the owner's personal data. |
+| 25 | `25-quick-tips.png` | Today tab — Quick tips card | app | "Quick tips for you" card: each tip is a title, a short body, and a "Why this tip:" evidence line citing the user's own numbers (or saying plainly when a tip is general). Captured in the app build's demo mode, so every number shown is sample data. |
+| 26 | `26-weighted-sets.png` | Log settings — weighted (kid-on-back) sets | app | The "🧒 Fun extra — kid on back" option inside Log settings (cog): toggle ON, kid weight input (35 lb), and the rule line — sets logged now are marked +35 lb and still count fully, with the running weighted total ("So far: 10 weighted reps in 1 set"). Captured in demo mode after logging one sample weighted set. |
 
 ## Not captured (gaps)
 
